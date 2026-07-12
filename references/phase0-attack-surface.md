@@ -51,9 +51,9 @@ entrypoint_matrix:
     auth_guard: {present|absent|unknown}
 ```
 
-### Endpoint-Permission Matrix (standard/deep only)
+### Endpoint-Permission Matrix (full only)
 
-For standard/deep modes, Phase 0 must produce an endpoint-permission matrix as a prerequisite for D3/D9 assessment:
+In full mode, Phase 0 produces an endpoint-permission matrix as input for D3/D9 assessment:
 
 ```text
 endpoint_permission_matrix:
@@ -66,8 +66,7 @@ endpoint_permission_matrix:
 ```
 
 Minimum requirements:
-- **standard mode**: Focus on auth-critical and data-mutating endpoints (POST/PUT/DELETE + sensitive resources); minimum 50% endpoint coverage
-- **deep mode**: List **all** discovered HTTP endpoints (from entrypoint_inventory) for full coverage
+- **full mode**: List all discovered sensitive and data-mutating endpoints; retain public read-only endpoints when they expose sensitive data
 - `auth_required` must be determined by checking middleware/interceptor/decorator chains, not guessed
 - If auth status cannot be determined from static analysis, mark as `unknown` (not `no`)
 - This matrix is the primary input for D3 (Authorization) and D9 (Business Logic) assessments
@@ -137,7 +136,7 @@ all_passed: modules_inventory=completed + entrypoint_inventory=completed + depen
 ```
 
 - `quick_passed`: used only in quick mode, proceed to Phase 2 once met
-- `all_passed`: used in standard/deep modes, three core items (modules + entrypoint + dependency) must be met before proceeding to Phase 2
+- `all_passed`: used in full mode, three core items (modules + entrypoint + dependency) must be met before candidate discovery
 
 ### Completion Criteria
 

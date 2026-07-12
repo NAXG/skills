@@ -70,7 +70,7 @@ Main modules per language (always loaded):
 - XML parser detected (DocumentBuilder / SAXParser)
 - ScriptEngine / Nashorn detected
 - com.alibaba.fastjson dependency detected
-- deep mode auto-loads
+- full mode loads this module when the related attack surface is present
 
 ## 4) Budget and Gates
 

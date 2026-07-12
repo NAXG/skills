@@ -225,7 +225,7 @@ Checklist:
 ```
 
 **Assessment:**
-- Coverage ≥ 80% and D1-D3 all ✅ → Report can be generated (`deep`: Coverage ≥ 90%)
+- In full mode, every applicable dimension is ✅ or ⚠️ with an explicit limitation before the final report
 - Otherwise → Generate gap list and launch supplemental audit rounds
 
 ---
@@ -264,9 +264,7 @@ epr: verified={n} total={n} rate={n%}
 crud_types: {n} resource types with CRUD consistency verified
 ```
 
-- `✅` minimum thresholds:
-  - `standard`: `EPR >= 30%` and at least 3 resource types with CRUD permission consistency comparison completed
-  - `deep`: `EPR >= 50%` and at least 3 resource types with CRUD permission consistency comparison completed
+- `✅` requires every discovered sensitive endpoint in scope to have its effective permission chain reviewed
 - Grep pattern only, without systematic enumeration based on endpoint matrix: can only be marked `⚠️` at most
 
 ### Config-driven Assessment
@@ -294,6 +292,5 @@ The main thread calculates fan-out rates during Phase 2.5 merge. Missing fan-out
 
 | Mode | Coverage Threshold | Additional Conditions |
 |------|-------------------|----------------------|
-| quick | Coverage ≥ 80% | None |
-| standard | Coverage ≥ 80% | D1-D3 must all be ✅ |
-| deep | Coverage ≥ 90% | D1-D3 must all be ✅ |
+| quick | Best-effort review of highest-risk applicable dimensions | Unreviewed areas listed |
+| full | Every applicable dimension is ✅ or ⚠️ | D1-D3 gaps explicitly explained |

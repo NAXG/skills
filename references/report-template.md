@@ -6,23 +6,15 @@
 
 Report content branches by audit mode:
 
-| Section | quick | standard | deep |
-|---------|-------|----------|------|
-| Executive Summary | Required | Required | Required |
-| Finding Statistics | Required | Required | Required |
-| Coverage Matrix | Required | Required | Required |
-| Vulnerability Details | Required | Required | Required |
-| Audit Limitations | Required | Required | Required |
-| Execution Gate Evidence Details | Skip | Required | Required |
-| Phase Completion Ledger | Skip | Required | Required |
-| Control-driven Evidence | Skip | Required | Required |
-| Semgrep Verification Evidence | Skip | Required | Required |
-| Validation Agent Verification Evidence | Skip | Required | Required |
-| Source Summary | Skip | Required | Required |
-| Attack Chain Analysis | Skip | Required | Required |
-| Attack Path Scoring | Skip | Optional | Required |
-| Attack Cost Analysis | Skip | Optional | Required |
-| Attack Timeline Simulation | Skip | Optional | Recommended (only for Critical findings) |
+| Section | quick | full |
+|---------|-------|------|
+| Executive Summary | Required | Required |
+| Finding Statistics | Required | Required |
+| Coverage Matrix | Required | Required |
+| Vulnerability Details | Required | Required |
+| Audit Limitations | Required | Required |
+| Recommendations | Required | Required |
+| Attack Chain Analysis | Optional | When verified chains exist |
 
 ---
 
@@ -107,7 +99,7 @@ Report content branches by audit mode:
 - **Static Analysis Limitations**: {invisible factors such as runtime configuration, third-party services, dynamic loading}
 ````
 
-> **Quick mode ends here.** The following sections are required only for standard/deep modes.
+> The remaining sections are optional evidence details and are not part of the default user-facing report.
 
 ---
 
@@ -134,7 +126,6 @@ Report content branches by audit mode:
 - If any Phase's [PHASE] marker is missing, the report must be marked as "**INCOMPLETE**"
 - Missing Phase 3 or Phase 4 [PHASE] marker = **Report Invalid**
 - Phase 3 status = partial → Report header must include: `⚠️ DEEP DIVE INCOMPLETE: Critical findings have confidence capped at medium`
-- Report generated without Phase 3/4 execution → header must include: `⚠️ QUICK_EQUIVALENT: This report was generated without Deep Dive and Validation phases`
 
 ### Phase Completion Ledger (Required)
 | phase | status(completed/partial) | evidence |
@@ -283,15 +274,13 @@ The following items are **mandatory** — absence of any item invalidates the re
 - [ ] Coverage Matrix with D1-D10 status
 - [ ] Vulnerability Details for every finding (with Data Flow + Evidence + PoC)
 - [ ] Audit Limitations section
-- [ ] Phase Completion Ledger (standard/deep)
-- [ ] Phase Execution Evidence showing all [PHASE] markers (standard/deep)
-- [ ] Validation Agent Verification Evidence (standard/deep, when validation agents launched)
+- [ ] Validation evidence for unresolved or disputed findings when relevant
 
 The following items are **optional/extended** — enhance report quality but do not invalidate if absent:
 
 - [ ] Attack Timeline Simulation
-- [ ] Attack Path Scoring (required for deep mode, optional for standard)
-- [ ] Attack Cost Analysis (required for deep mode, optional for standard)
+- [ ] Attack Path Scoring
+- [ ] Attack Cost Analysis
 - [ ] Source Summary cross-source breakdown
 - [ ] Semgrep Verification Evidence (when semgrep_status=completed or partial)
 ````
