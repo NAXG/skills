@@ -373,12 +373,12 @@ def main() -> int:
     if args.exclude_third_party:
         exclude_path_regexes.extend(
             [
-                r"/node_modules/",
-                r"/vendor/",
-                r"/third[-_]party/",
-                r"/static/plugins/",
-                r"/dist/",
-                r"/build/",
+                r"(^|/)node_modules/",
+                r"(^|/)vendor/",
+                r"(^|/)third[-_]party/",
+                r"(^|/)static/plugins/",
+                r"(^|/)dist/",
+                r"(^|/)build/",
                 r"\.min\.(js|css)$",
             ]
         )

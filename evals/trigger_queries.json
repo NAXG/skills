@@ -1,0 +1,22 @@
+[
+  {"query": "Audit this repository for security vulnerabilities and give me evidence-backed findings.", "should_trigger": true},
+  {"query": "Review our authentication and session validation for bypasses.", "should_trigger": true},
+  {"query": "Can an ordinary user access another tenant's invoices in this code?", "should_trigger": true},
+  {"query": "Trace request parameters into SQL, command, file, and HTTP client operations.", "should_trigger": true},
+  {"query": "Prepare this service for a penetration test by reviewing the source.", "should_trigger": true},
+  {"query": "Do a quick white-box security scan of this small API.", "should_trigger": true},
+  {"query": "Perform a full audit of authorization, business logic, and dependency risks.", "should_trigger": true},
+  {"query": "Check whether this upload and download implementation has path traversal.", "should_trigger": true},
+  {"query": "Review this LLM agent for prompt injection and unsafe tool use.", "should_trigger": true},
+  {"query": "Find exploitable deserialization, SSRF, and template injection paths.", "should_trigger": true},
+  {"query": "Explain how this controller works.", "should_trigger": false},
+  {"query": "Fix the failing unit tests in this package.", "should_trigger": false},
+  {"query": "Refactor this function to be easier to read.", "should_trigger": false},
+  {"query": "Upgrade the Spring Boot dependency and update imports.", "should_trigger": false},
+  {"query": "Write API documentation for these endpoints.", "should_trigger": false},
+  {"query": "Add a login page using the existing authentication API.", "should_trigger": false},
+  {"query": "Why does this SQL query return duplicate rows?", "should_trigger": false},
+  {"query": "Implement an HTTP client for this public API.", "should_trigger": false},
+  {"query": "Summarize the latest CVEs affecting Node.js.", "should_trigger": false},
+  {"query": "Format these Go files and rename the variables.", "should_trigger": false}
+]
