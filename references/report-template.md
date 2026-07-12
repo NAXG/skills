@@ -1,169 +1,150 @@
-# Report Template
+# Security Audit Report
 
-> Load this file during Phase 5 (Report).
+Produce a concise user-facing report. Internal orchestration state, Agent registries, phase markers, and tool counters are excluded by default.
 
-## Mode Branch Description
+## Contents
 
-Report content branches by audit mode:
+- Executive summary
+- Finding statistics
+- Coverage
+- Findings
+- Limitations
+- Recommendations
+- Optional attack chains
 
-| Section | standard | deep |
-|---------|----------|------|
-| Executive Summary | Required | Required |
-| Finding Statistics | Required | Required |
-| Coverage Matrix | Required | Required |
-| Vulnerability Details | Required | Required |
-| Audit Limitations | Required | Required |
-| Control-driven Evidence | Required | Required |
-| Semgrep Verification Evidence | Required | Required |
-| Attack Chain Analysis | Required | Required |
-| Attack Path Scoring | Optional | Required |
+## Report Template
 
----
-
-## Full Report Template
-
-````markdown
+```markdown
 # Security Audit Report
 
 ## Executive Summary
-- Project: {project_name}
-- Code Size: ~{n}K LOC
-- Tech Stack: {stack}
-- Audit Mode: {mode}
-- Audit Rounds: {rounds} rounds, {agent_count} Agents, {total_turns} tool calls
-- Coverage: {n}/{m} dimensions (N/A dimensions excluded from denominator)
-- framework_candidates: {id:confidence list}
-- loaded_framework_modules: {frameworks/*.md list}
-- loaded_language_modules: {languages/*.md list}
+
+- Mode: quick | full
+- Scope: [audited paths and components]
+- Result: [short conclusion]
+- Confirmed findings: [count by severity]
+- Overall confidence: high | medium | limited
 
 ## Finding Statistics
+
 | Severity | Count |
 |----------|-------|
-| Critical | {n} |
-| High | {n} |
-| Medium | {n} |
-| Low | {n} |
-| **Total** | **{n}** |
+| Critical | 0 |
+| High | 0 |
+| Medium | 0 |
+| Low | 0 |
+| Info | 0 |
 
-## Coverage Matrix
-| # | Dimension | Status | Finding Count |
-|---|-----------|--------|---------------|
-| D1 | Injection | ✅/⚠️/❌ | {n} |
-| D2 | Authentication | ✅/⚠️/❌/N/A | {n} |
-| D3 | Authorization | ✅/⚠️/❌/N/A | {n} |
-| D4 | Deserialization | ✅/⚠️/❌/N/A | {n} |
-| D5 | File Operations | ✅/⚠️/❌/N/A | {n} |
-| D6 | SSRF | ✅/⚠️/❌/N/A | {n} |
-| D7 | Cryptography | ✅/⚠️/❌/N/A | {n} |
-| D8 | Configuration | ✅/⚠️/❌/N/A | {n} |
-| D9 | Business Logic | ✅/⚠️/❌/N/A | {n} |
-| D10 | Supply Chain | ✅/⚠️/❌/N/A | {n} |
+## Coverage
 
-> N/A dimensions show `-` for finding count. Coverage = ✅ count / (10 - N/A count).
-> D1/D2/D3 cannot be marked as N/A (except for library projects, see execution-controller.md).
+| Dimension | Status | Candidates reviewed | Evidence or limitation |
+|-----------|--------|---------------------|------------------------|
+| D1 Injection | ✅/⚠️/❌/N/A | 0/0 | |
+| D2 Authentication | ✅/⚠️/❌/N/A | 0/0 | |
+| D3 Authorization | ✅/⚠️/❌/N/A | 0/0 | |
+| D4 Deserialization and Parsing | ✅/⚠️/❌/N/A | 0/0 | |
+| D5 File Operations | ✅/⚠️/❌/N/A | 0/0 | |
+| D6 Server-Side Requests | ✅/⚠️/❌/N/A | 0/0 | |
+| D7 Cryptography and Secrets | ✅/⚠️/❌/N/A | 0/0 | |
+| D8 Security Configuration | ✅/⚠️/❌/N/A | 0/0 | |
+| D9 Business Logic and Concurrency | ✅/⚠️/❌/N/A | 0/0 | |
+| D10 Supply Chain and Build | ✅/⚠️/❌/N/A | 0/0 | |
 
-## Vulnerability Details
+## Findings
 
-### [C-01] {Vulnerability Title} (CVSS {score})
-- **File**: `{path}:{line}`
-- **Type**: {vulnerability_type}
-- **Confidence**: {confidence_level}
-- **Data Flow**:
-  ```
-  Source: {source}
-  → {transform_1}
-  → {transform_2}
-  → Sink: {sink}
-  ```
-- **Evidence**:
-  ```{lang}
-  {actual code from Read tool, max 3 lines}
-  ```
-- **PoC**:
-  ```http
-  POST /search HTTP/1.1
-  Host: {target_host}
-  Content-Type: application/x-www-form-urlencoded
-  Authorization: Bearer {token_if_needed}
+### [F-001] [Severity] Title
 
-  text={payload}
-  ```
-  - Expected Result: {expected_result}
-  - Actual Result: {actual_result}
-- **PoC Status**: {provided|not_reproducible}
-- **Non-Reproducibility Reason**: {reason_if_not_reproducible}
-- **Impact**: {impact_description}
+- CWE/Category: [identifier]
+- Confidence: verified | high | medium
+- Location: `path:line`
+- Preconditions: [authentication, role, configuration, environment]
+- Source: [attacker-controlled origin or control entry]
+- Propagation/Control: [relevant path and failed defense]
+- Sink/Impact Point: [security-sensitive operation]
+- Impact: [bounded impact]
+- Evidence:
+
+```text
+[at most three decisive lines read from the source]
+```
+
+- Safe reproduction or feasibility evidence: [non-destructive evidence]
+- Recommendation: [root-cause fix]
+- Optional CVSS: [version, vector, and score only when complete]
 
 ## Audit Limitations
-- **Uncovered Dimensions**: {dimensions not reaching ✅ and reasons}
-- **N/A Dimensions**: {dimensions marked N/A and rationale}
-- **Unaudited Modules/Files**: {omissions due to time or context constraints}
-- **Static Analysis Limitations**: {invisible factors such as runtime configuration, third-party services, dynamic loading}
-````
 
----
+- [unreviewed paths, unavailable source, runtime assumptions, analyzer failures, or unresolved candidates]
 
-## Extended Sections
+## Recommendations
 
-````markdown
-### Control-driven Evidence (D3/D9)
-| Dimension | Total Endpoints | Audited Endpoints | EPR | CRUD Resource Types | Conclusion |
-|-----------|----------------|-------------------|-----|---------------------|------------|
-| D3 | {n} | {n} | {n%} | {n} | ✅/⚠️/❌ |
-| D9 | {n} | {n} | {n%} | {n} | ✅/⚠️/❌ |
-
-### Semgrep Verification Evidence
-| Item | Value |
-|------|-------|
-| semgrep_status | {completed/partial} |
-| semgrep_findings_total | {n} |
-| confirmed | {n} |
-| rejected | {n} |
-| needs_manual | {n} |
-| unresolved_findings_count | {n} |
-
-Constraints:
-- D3/D9 marked as `✅` must include EPR and CRUD statistics; if missing, downgrade to `⚠️`
-- When `semgrep_status=completed`, `unresolved_findings_count` must be `0`
-- When `semgrep_status=completed`, `confirmed + rejected + needs_manual = semgrep_findings_total`
-- When `semgrep_status=partial`, explain the partial completion reason and number of unresolved findings in Audit Limitations
-- `Critical/High` with `PoC Status=not_reproducible` must include "Non-Reproducibility Reason" and must not be marked as "verified"
-
-## Attack Chain Analysis
-
-### Chain 1: {chain_title} (CVSS {combined_score})
-```
-{step_1} → {step_2} → {step_3} → {final_impact}
+1. [highest-priority root-cause action]
+2. [next action]
 ```
 
-## Attack Path Scoring
+## Finding Admission
 
-### [AP-01] {attack_path_title}
-- **Entry Point**: `{entrypoint}`
-- **Preconditions**: {preconditions}
-- **Path Length**: {steps_count} steps
-- **Authentication Requirement**: {none|user|admin} ({score_auth}/3)
-- **Request Complexity**: {single|few|multi} ({score_request}/3)
-- **Interaction Dependency**: {none|low|high} ({score_interaction}/3)
-- **Exploitation Threshold**: {low|medium|high} ({score_skill}/3)
-- **Attack Path Total Score**: {total_score}/12
-- **Attacker Gain**: {attacker_gain}
+Include a finding only when:
 
----
+- its file and line were read;
+- the source or security decision entry is identified;
+- propagation or the failed control is explained;
+- the sink or impact point is identified;
+- preconditions and impact are bounded;
+- evidence supports the selected severity and confidence.
 
-## Report Completeness Checklist
+Pattern matches, isolated insecure-looking calls, stale version tables, and unresolved analyzer hits are not reportable vulnerabilities.
 
-The following items are **mandatory** — absence of any item invalidates the report:
+## No-Finding Reports
 
-- [ ] Executive Summary with all required fields
-- [ ] Finding Statistics table
-- [ ] Coverage Matrix with D1-D10 status
-- [ ] Vulnerability Details for every finding (with Data Flow + Evidence + PoC)
-- [ ] Audit Limitations section
-- [ ] Semgrep Verification Evidence
+When no confirmed vulnerabilities are found:
 
-The following items are **optional/extended** — enhance report quality but do not invalidate if absent:
+- state that no confirmed findings were identified in the reviewed scope;
+- retain the coverage matrix and limitations;
+- do not claim the project is secure;
+- include unresolved candidates only in limitations, not finding statistics.
 
-- [ ] Attack Path Scoring (required for deep mode, optional for standard)
-- [ ] Control-driven Evidence (D3/D9)
-````
+## Limitations
+
+Always disclose material constraints, including:
+
+- excluded, generated, vendor, or unavailable code;
+- incomplete entry-point or control enumeration;
+- runtime configuration that could not be resolved;
+- dependency advisories that were not checked;
+- analyzer failures or output not reviewed;
+- dynamic or cross-service boundaries that prevented tracing;
+- quick-mode dimensions not reviewed.
+
+## Recommendations
+
+Recommendations must address root causes and preserve existing application behavior. Prioritize confirmed high-impact issues before general hardening.
+
+Do not propose a broad rewrite when a narrow control, query, permission, parser, or configuration change resolves the finding.
+
+## Optional Attack Chains
+
+Add this section only for verified chains:
+
+```markdown
+## Verified Attack Chains
+
+### Chain 1: [title]
+
+1. [confirmed finding and gained capability]
+2. [verified transition]
+3. [confirmed downstream finding]
+
+- Preconditions: [combined prerequisites]
+- Combined impact: [evidence-backed impact]
+- Unverified assumptions: [none or list]
+```
+
+## Final Check
+
+- Finding IDs are sequential `F-001` values and do not encode severity.
+- Statistics match the admitted findings.
+- Duplicate root causes are merged.
+- CVSS entries include a complete standard vector or are omitted.
+- Unresolved candidates are limitations, not confirmed findings.
+- The default report contains no internal phase or Agent bookkeeping.

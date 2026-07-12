@@ -45,24 +45,9 @@
 - [ ] Is data isolated between different tenants (namespace/collection level)
 - [ ] Are retrieval results filtered by permissions
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: system.*prompt|system_message|system_instruction
-Grep: f".*{user|\.format\(.*user|template.*user
-Grep: langchain|llama_index|LlamaIndex|openai\.chat|anthropic
-Grep: tool_call|function_call|tool_use|tools\s*=
-Grep: eval\(.*response|exec\(.*response|eval\(.*output
-Grep: ChatCompletion|chat\.completions\.create
-Grep: agent|Agent|auto_gpt|autogen
-Grep: max_iterations|max_steps|max_turns
-Grep: human_approval|human_in_the_loop
-Grep: vectorstore|vector_db|chromadb|pinecone|weaviate|milvus
-Grep: embedding|embed_query|embed_documents
-Grep: similarity_search|retriever|retrieve
-Grep: tenant|namespace|collection
-Grep: \.invoke\(|\.run\(|\.call\(.*agent
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 

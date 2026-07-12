@@ -33,26 +33,9 @@
 - [ ] Goroutine leaks (Go: goroutines without exit conditions)
 - [ ] Is temporary file creation secure (`mkstemp` vs `tmpnam`)
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: access\(|stat\(|exists\(
-Grep: SELECT.*FOR UPDATE|LOCK IN SHARE MODE
-Grep: balance|stock
-Grep: new HashMap|new ArrayList|SimpleDateFormat
-Grep: sync\.Map|sync\.Mutex|sync\.RWMutex
-Grep: ConcurrentHashMap|CopyOnWriteArrayList|BlockingQueue
-Grep: threading\.Lock|asyncio\.Lock|multiprocessing
-Grep: synchronized|ReentrantLock|AtomicInteger|volatile
-Grep: SETNX|SET.*NX|redlock|distributed.*lock
-Grep: idempotent|dedup
-Grep: @Version|version.*=|optimistic.*lock
-Grep: @Transactional.*SERIALIZABLE|isolation.*level
-Grep: go func|go \w+\(|goroutine
-Grep: async\s+def|await\s|Promise\.|CompletableFuture
-Grep: mkstemp|tmpnam|tempnam|mktemp(?!p)
-Grep: -race|go test.*-race
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 

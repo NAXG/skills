@@ -33,17 +33,17 @@
 
 ### Variable Overwrite
 ```php
-extract($_GET);          // registers GET params as variables, can overwrite $admin etc.
-parse_str($query);       // same as above when no second parameter is provided
-$$key = $value;          // foreach + variable variables
+extract($_GET);          // 将 GET 参数注册为变量，可覆盖 $admin 等
+parse_str($query);       // 无第二参数时同上
+$$key = $value;          // foreach + 可变变量
 ```
 
 ### Weak Type Comparison
 ```php
-"0e123" == "0e456"       // true (both evaluate to 0 in scientific notation)
+"0e123" == "0e456"       // true (科学计数法都为0)
 "1abc" == 1              // true
-in_array("1abc", [0,1])  // true (no third parameter)
-strcmp([], "password")   // 0 (array bypass)
+in_array("1abc", [0,1])  // true (无第三参数)
+strcmp([], "password")   // 0 (数组绕过)
 ```
 
 ### PHP Pseudo-Protocols
@@ -61,7 +61,7 @@ The following functions can trigger deserialization when accepting the `phar://`
 ### escapeshellarg + escapeshellcmd Combination Vulnerability
 ```php
 $ep = escapeshellarg($param);    // '127.0.0.1'\'' -v -d a=1'
-$eep = escapeshellcmd($ep);      // single quote escape, allows injection of extra arguments
+$eep = escapeshellcmd($ep);      // 单引号逃逸，可注入额外参数
 ```
 
 ### filter_var Bypass
@@ -73,143 +73,10 @@ filter_var("javascript://alert(1)", FILTER_VALIDATE_URL);  // true
 
 Magic method trigger chain: `__wakeup` → `__destruct` → `__toString` → `__call` → `__get` → `__invoke`
 
-CVE-2016-7124: When property count exceeds actual property count, `__wakeup` is skipped
+Version-specific `__wakeup` behavior must be checked against the resolved PHP runtime and current advisories.
 
 ---
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```regex
-# Code execution
-eval\s*\(|assert\s*\(|create_function\s*\(
-preg_replace\s*\(.*\/.*e
-call_user_func|array_map|array_filter|usort
-
-# Command execution
-system\s*\(|exec\s*\(|shell_exec\s*\(|passthru\s*\(
-popen\s*\(|proc_open\s*\(|pcntl_exec\s*\(
-
-# File inclusion
-(include|require)(_once)?\s*\(\s*\$
-php://|data://|phar://|zip://|expect://
-
-# Deserialization
-unserialize\s*\(|phar://
-__wakeup|__destruct|__toString|__call|__get|__set
-file_exists\s*\(.*phar|is_file\s*\(.*phar
-
-# SQL injection
-mysqli_query|mysql_query|pg_query
-\$pdo->query.*\$|\$wpdb->query.*\$
-DB::raw|whereRaw|selectRaw|orderByRaw|havingRaw
-set\s+names\s+['"]gbk['"]
-
-# File upload
-move_uploaded_file|\$_FILES
-\.php\d|\.phtml|\.phar|\.phps|\.inc
-
-# File operations
-unlink\s*\(|file_get_contents\s*\(|readfile\s*\(
-file_put_contents\s*\(|fwrite\s*\(
-\.\./|\.\.\\
-
-# Variable overwrite
-extract\s*\(\s*\$_|parse_str\s*\(.*\$_
-foreach.*\$_.*\$\$
-
-# Weak type
-==\s*['"]0e|strcmp\s*\(.*\[
-in_array\s*\(.*,.*\)\s*(?!,\s*true)
-
-# XSS
-echo\s+\$|print\s+\$|\<\?=\s*\$
-\{!!.*!!\}
-
-# SSTI
-createTemplate|render_string|Twig_Environment
-Smarty.*display.*string:
-
-# HTTP response header injection
-header\s*\(\s*["'].*\$|setcookie\s*\(\s*\$
-
-# Open Redirect
-header.*Location.*\$|redirect\s*\(\s*\$
-
-# SSRF
-curl_exec|file_get_contents\s*\(.*http
-sprintf.*\$this->.*base|sprintf.*\$config.*url
-
-# Configuration
-disable_functions|open_basedir|display_errors
-allow_url_include|allow_url_fopen
-
-# Laravel
-DB::raw|whereRaw|->raw\(
-\$guarded\s*=\s*\[\s*\]|APP_DEBUG
-
-# WordPress
-\$wpdb->query|\$wpdb->get_results
-wp_ajax_|current_user_can|check_ajax_referer
-
-# ThinkPHP
-think\\\\App|think\\\\Request|invokefunction
-
-# ZIP Slip
-ZipArchive|extractTo|extractPackage|PharData
-
-# Indirect SSRF
-sprintf.*\$this->.*base|sprintf.*\$config.*url
-curl_setopt.*CURLOPT_URL.*\$this->
-fixer::input.*url|fixer::input.*base
-```
-
----
-
-## Audit Checklist
-
-### Code/Command Execution
-- [ ] `eval`/`assert`/`create_function`/`preg_replace /e`
-- [ ] `system`/`exec`/`shell_exec`/`passthru`/`popen`/`proc_open`
-- [ ] Callback functions `call_user_func`/`array_map` with controllable parameters
-
-### File Inclusion
-- [ ] `include`/`require` + variables
-- [ ] PHP pseudo-protocol usage (`php://filter`, `phar://`)
-- [ ] `allow_url_include`/`allow_url_fopen` configuration
-
-### Deserialization
-- [ ] `unserialize` data source
-- [ ] `phar://` trigger (file_exists/is_file etc.)
-- [ ] Magic method chain audit
-
-### SQL Injection
-- [ ] Raw SQL concatenation / ORM raw methods
-- [ ] Wide-byte injection (GBK encoding `set names 'gbk'`)
-- [ ] Second-order injection scenarios
-
-### File Operations
-- [ ] `move_uploaded_file` file type/extension validation
-- [ ] `unlink`/`readfile`/`file_put_contents` with controllable path
-- [ ] ZIP extraction path traversal
-
-### Variable Overwrite
-- [ ] `extract($_GET/POST)` / `parse_str` without second parameter
-- [ ] `foreach` + `$$` variable variables
-
-### Weak Type
-- [ ] `==` comparison (should use `===`)
-- [ ] `in_array` without third parameter `true`
-
-### Framework Specific
-- [ ] Laravel: `DB::raw`/`whereRaw`, `{!! !!}`, `$guarded = []`, `APP_DEBUG`
-- [ ] WordPress: `$wpdb->query` without `prepare`, `wp_ajax_` permission validation
-- [ ] ThinkPHP: Version 5.x RCE (`invokefunction`)
-
-### Logic Vulnerabilities
-- [ ] `header('Location:')` missing `exit()` afterward
-- [ ] Weak cookie validation (should validate session)
-- [ ] Install lock file check without exit after detection
-
-### Configuration
-- [ ] `disable_functions` / `open_basedir`
-- [ ] `display_errors` / `expose_php`
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

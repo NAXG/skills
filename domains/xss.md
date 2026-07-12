@@ -4,7 +4,7 @@
 > Related dimensions: D1 (Injection Vulnerabilities), D4 (Output Encoding Security)
 > Loaded when web frontend rendering or template engines are detected
 
-## Audit Checklist
+## Verification Focus
 
 - [ ] Does the template engine enable auto-escaping by default
 - [ ] Are there unescaped outputs such as `|safe`, `<%- %>`, `{!! !!}`, `v-html`, `dangerouslySetInnerHTML`
@@ -27,20 +27,9 @@
 - **Vue**: `v-html` bypasses default protection
 - **Angular**: `[innerHTML]` goes through the built-in sanitizer, but `bypassSecurityTrust*` series bypasses it
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: innerHTML|outerHTML|document\.write|document\.writeln
-Grep: \|safe|markSafe|mark_safe|Markup\(|SafeString
-Grep: <%[-=]|<c:out|fn:escapeXml
-Grep: v-html|dangerouslySetInnerHTML|\[innerHTML\]
-Grep: DOMPurify|sanitize|bleach\.clean|Sanitize
-Grep: eval\(|setTimeout\(.*['\"]|setInterval\(.*['\"]
-Grep: \.html\(|\.append\(.*<|\.prepend\(.*<
-Grep: postMessage|addEventListener.*message
-Grep: location\.hash|location\.search|document\.referrer
-Grep: Content-Security-Policy|CSP
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 

@@ -4,7 +4,7 @@
 > Related dimensions: D1 (Injection Vulnerabilities), D5 (System Interaction Security)
 > Loaded when deserialization sinks are detected
 
-## Audit Checklist
+## Verification Focus
 
 - [ ] Are there deserialization operations on untrusted data
 - [ ] Can JSON be used instead of binary serialization formats
@@ -27,20 +27,9 @@
 - **Ruby Marshal**: `Marshal.load` can execute arbitrary code; YAML.load is unsafe by default in Ruby < 3.1
 - **Java gadget libraries**: Commons Collections 3.x/4.x, Commons BeanUtils, Spring, and Hibernate all have known chains
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: ObjectInputStream|readObject\(\)|readUnshared\(\)
-Grep: XMLDecoder|XStream|fromXML
-Grep: pickle\.loads|pickle\.load|cPickle|shelve\.open
-Grep: yaml\.load\((?!.*safe)|yaml\.unsafe_load|Loader=yaml\.FullLoader
-Grep: unserialize\(|__wakeup|__destruct|__toString
-Grep: Marshal\.load|Marshal\.restore|YAML\.load
-Grep: enableDefaultTyping|@JsonTypeInfo|autoType|AutoType
-Grep: Fastjson|JSON\.parse.*Feature|parseObject
-Grep: SerializationUtils\.deserialize|readObjectData
-Grep: RMI|rmiregistry|JMXConnector
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 

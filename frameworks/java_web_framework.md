@@ -24,34 +24,6 @@
 | `setCipherKey(Base64.decode("..."))` | Deserialization RCE | Shiro hardcoded key |
 | `${params.dataScope}` (MyBatis XML) | SQL injection | AOP aspect concatenation |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# Shiro configuration
-filterChainDefinitionMap\.put.*anon
-setCipherKey|rememberMe.*cipherKey|Base64\.decode
-
-# PathVariable injection
-@PathVariable.*String.*tableName|@PathVariable.*String.*fileName
-
-# File operations
-getDownloadPath.*\+.*fileName|writeBytes.*fileName
-setHeader.*\+.*fileName|addHeader.*\+.*userInput
-
-# DataScope SQL injection
-@DataScope|\$\{params\.dataScope\}|dataScope
-
-# Controller scanning
-@.*Mapping|@RequestMapping|@GetMapping|@PostMapping
-```
-
-## Audit Checklist
-
-- [ ] Shiro filterChain anon configuration scope
-- [ ] Shiro rememberMe key hardcoded
-- [ ] @PathVariable used directly for database/file operations
-- [ ] File download interface path concatenation
-- [ ] Response header concatenation with user input
-- [ ] @DataScope / AOP aspect SQL concatenation
-- [ ] Spring Boot auto-configuration security defaults
-- [ ] AOP aspect execution order
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

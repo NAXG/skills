@@ -4,7 +4,7 @@
 > Related dimensions: D2 (Authentication & Session Management), D6 (Credential Storage Security)
 > Loaded when login/registration/password-related functionality is detected
 
-## Audit Checklist
+## Verification Focus
 
 - [ ] Is password storage using bcrypt/argon2/scrypt (not MD5/SHA)
 - [ ] Is the password policy reasonable (minimum length, complexity, not in common password lists)
@@ -25,20 +25,9 @@
 - **Django**: `login()` automatically rotates session, but custom authentication flows may miss this
 - **Express/Passport**: `req.session.regenerate()` must be called manually
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: md5|MD5|sha1|SHA1|sha256|SHA-256
-Grep: bcrypt|argon2|scrypt|PBKDF2|pbkdf2
-Grep: hashlib\.|MessageDigest|createHash
-Grep: login|authenticate|sign_in|signIn
-Grep: session.*regenerate|invalidate.*session|session\.clear
-Grep: rate.limit|throttle|RateLimit|LoginAttempt
-Grep: password.*reset|reset.*password|forgot.*password
-Grep: remember.*token|remember_me|persistent.*session
-Grep: mfa|totp|two.factor|2fa|otp
-Grep: HttpOnly|Secure|SameSite|cookie.*flag
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 

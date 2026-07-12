@@ -27,41 +27,6 @@
 | `http.Get(userURL)` | SSRF | URL controllable |
 | `c.BindJSON(&fullStruct)` | Mass Assignment | Binds sensitive fields |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# SQL injection
-\.Raw\s*\(.*\+|\.Where\s*\(.*\+|\.Order\s*\(.*c\.(Query|Param)
-
-# Command injection
-exec\.Command
-
-# Path traversal
-c\.File\s*\(|filepath\.Join.*c\.(Query|Param)
-
-# JWT
-jwt.*secret|Secret.*\[\]byte
-
-# CORS
-cors\.Default|AllowOrigins.*\*
-
-# Binding
-c\.Bind|c\.ShouldBind
-
-# SSRF
-http\.Get\s*\(.*c\.(Query|Param)
-```
-
-## Audit Checklist
-
-- [ ] GORM Raw/Where/Order string concatenation
-- [ ] exec.Command command injection
-- [ ] File operation path traversal
-- [ ] SSRF (http.Get with user URL)
-- [ ] JWT key strength and algorithm verification
-- [ ] IDOR (resource ownership not validated)
-- [ ] CORS configuration
-- [ ] SetTrustedProxies proxy configuration
-- [ ] BindJSON binds DTO instead of full struct
-- [ ] Error handling does not leak internal information
-- [ ] gosec static analysis
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

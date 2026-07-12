@@ -41,19 +41,9 @@
 - [ ] `Access-Control-Allow-Origin: *` + `Credentials: true` is a dangerous combination
 - [ ] Is the Origin whitelist strictly validated (cannot use regex substring matching)
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: @RequestMapping|@GetMapping|@PostMapping|@PutMapping|@DeleteMapping
-Grep: app\.(get|post|put|delete|patch)\(
-Grep: rate.limit|throttle|RateLimit
-Grep: page_size|pageSize|limit|offset
-Grep: X-RateLimit|Retry-After
-Grep: depthLimit|queryComplexity|maxDepth
-Grep: introspection|__schema|__type
-Grep: type Query|type Mutation|type Subscription
-Grep: Access-Control-Allow-Origin|CORS|cors
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 

@@ -1,0 +1,10 @@
+[
+  {"id": "python-sqli-vulnerable", "file": "fixtures/python-sqli/vulnerable.py", "expected": "confirmed", "dimension": "D1", "category": "CWE-89"},
+  {"id": "python-sqli-safe", "file": "fixtures/python-sqli/safe.py", "expected": "no-finding", "dimension": "D1"},
+  {"id": "java-authorization-vulnerable", "file": "fixtures/java-authorization/VulnerableUserService.java", "expected": "confirmed", "dimension": "D3", "category": "CWE-639"},
+  {"id": "java-authorization-safe", "file": "fixtures/java-authorization/SafeUserService.java", "expected": "no-finding", "dimension": "D3"},
+  {"id": "javascript-path-vulnerable", "file": "fixtures/javascript-path/vulnerable.js", "expected": "confirmed", "dimension": "D5", "category": "CWE-22"},
+  {"id": "javascript-path-safe", "file": "fixtures/javascript-path/safe.js", "expected": "no-finding", "dimension": "D5"},
+  {"id": "go-ssrf-vulnerable", "file": "fixtures/go-ssrf/vulnerable.go", "expected": "confirmed", "dimension": "D6", "category": "CWE-918"},
+  {"id": "go-ssrf-safe", "file": "fixtures/go-ssrf/safe.go", "expected": "no-finding", "dimension": "D6"}
+]

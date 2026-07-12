@@ -1,0 +1,14 @@
+[
+  {
+    "repository": "https://github.com/OWASP-Benchmark/BenchmarkJava.git",
+    "commit": "695a293db67d508d7584b0a5297d160ad13f8d59",
+    "mode": "full",
+    "schedule": "manual"
+  },
+  {
+    "repository": "https://github.com/juice-shop/juice-shop.git",
+    "commit": "33518f5a0911e25d9df747b1e70fb7af279a755c",
+    "mode": "full",
+    "schedule": "manual"
+  }
+]

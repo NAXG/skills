@@ -27,47 +27,6 @@
 | `jwt.decode(token)` | JWT bypass | Signature not verified (not verify) |
 | `ctx.redirect(ctx.query.url)` | Open redirect | Target not validated |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# Prototype pollution
-Object\.assign.*ctx\.request\.body|_\.merge.*ctx\.request\.body
-
-# NoSQL injection
-findOne\(ctx\.query\)|find\(ctx\.request\.body\)
-
-# SSRF
-axios\.(get|post).*ctx\.query|fetch\(ctx\.query
-
-# Path traversal
-fs\.readFile.*ctx\.query|createReadStream.*ctx\.query
-
-# Command injection
-exec\(.*ctx\.|spawn\(.*ctx\.
-
-# JWT
-jwt\.decode\((?!.*verify)|algorithm.*none
-
-# CORS
-cors.*origin:.*\*
-
-# Open redirect
-ctx\.redirect\(ctx\.query
-
-# Information disclosure
-console\.log.*password|ctx\.body.*process\.env
-```
-
-## Audit Checklist
-
-- [ ] Middleware order (security middleware should precede routes)
-- [ ] Object.assign/_.merge prototype pollution
-- [ ] MongoDB query input type validation
-- [ ] File operation path traversal
-- [ ] HTTP request SSRF
-- [ ] exec/spawn command injection
-- [ ] JWT verification logic (verify not decode)
-- [ ] CORS configuration
-- [ ] CSRF protection (koa-csrf)
-- [ ] Error handling does not leak information
-- [ ] npm audit dependency vulnerabilities
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

@@ -35,50 +35,6 @@
 | `Marshal.load(input)` | Deserialization RCE | Arbitrary objects |
 | `YAML.load(input)` | Deserialization RCE | Psych<4.0 |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# SQL injection
-\.where\s*\(.*#\{|find_by_sql\s*\(.*#\{|\.order\s*\(params
-\.execute\s*\(.*#\{|\.pluck\s*\(params|\.select\s*\(.*#\{
-
-# Mass Assignment
-\.permit!|params\[.*\]\.to_unsafe_h
-
-# CSRF
-skip_before_action.*verify_authenticity_token
-
-# Deserialization
-Marshal\.load|YAML\.load\s*\(|create_additions.*true
-
-# Command injection
-system\s*\(.*#\{|`.*#\{.*`|Open3.*#\{|IO\.popen.*#\{
-
-# render injection
-render\s+inline:|render\s+file:\s*params
-
-# XSS
-html_safe|\.raw\s
-
-# Session
-session\[:.*=(?!.*reset_session)
-
-# Open redirect
-redirect_to\s*params|redirect_to\s*.*request
-```
-
-## Audit Checklist
-
-- [ ] Rails version and known CVEs
-- [ ] where/find_by_sql string interpolation (SQL injection)
-- [ ] order(params[]) ORDER BY injection
-- [ ] .permit! and broad permit lists
-- [ ] skip_before_action :verify_authenticity_token
-- [ ] Marshal.load / YAML.load (deserialization)
-- [ ] system/backticks/Open3 with interpolation (command injection)
-- [ ] render inline/file with user input
-- [ ] html_safe / raw with user input (XSS)
-- [ ] reset_session call in login flow
-- [ ] secret_key_base strength
-- [ ] redirect_to params[] (open redirect)
-- [ ] send_data/send_file filename source
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

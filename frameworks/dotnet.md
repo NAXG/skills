@@ -32,50 +32,6 @@
 | `BinaryFormatter.Deserialize()` | Deserialization RCE | |
 | `TypeNameHandling.All` | Deserialization RCE | Newtonsoft polymorphic |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# SQL injection
-FromSqlRaw\s*\(.*\+|ExecuteSqlRaw\s*\(.*\+|SqlCommand\s*\(.*\+
-connection\.(Query|Execute)\s*\(.*\+
-
-# XSS
-Html\.Raw\s*\(|MarkupString\)
-
-# CSRF
-\[IgnoreAntiforgeryToken\]
-
-# Authorization
-\[AllowAnonymous\]
-MapGet\(|MapPost\(|MapPut\(|MapDelete\(
-
-# Deserialization
-BinaryFormatter|TypeNameHandling\.(All|Auto|Objects)
-NetDataContractSerializer|LosFormatter
-
-# Path traversal
-PhysicalFile\s*\(.*\+|Path\.Combine\s*\(.*fileName
-
-# CORS
-AllowAnyOrigin|SetIsOriginAllowed.*true
-
-# Sensitive configuration
-"ConnectionStrings".*password|appsettings.*Development.*json
-```
-
-## Audit Checklist
-
-- [ ] ASP.NET Core version and known CVEs
-- [ ] FromSqlRaw/ExecuteSqlRaw string concatenation
-- [ ] Dapper Query/Execute concatenation
-- [ ] Html.Raw / MarkupString (XSS)
-- [ ] [IgnoreAntiforgeryToken] (CSRF bypass)
-- [ ] [AllowAnonymous] on sensitive Controllers
-- [ ] FallbackPolicy authorization configuration
-- [ ] Minimal API endpoint RequireAuthorization
-- [ ] BinaryFormatter / TypeNameHandling (deserialization)
-- [ ] File download path validation
-- [ ] CORS AllowAnyOrigin / SetIsOriginAllowed
-- [ ] Hardcoded keys in appsettings.json
-- [ ] Blazor MarkupString and JS Interop
-- [ ] UseDeveloperExceptionPage environment check
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

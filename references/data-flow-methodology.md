@@ -1,62 +1,49 @@
-# Data Flow Analysis Methodology
+# Data-Flow Analysis
 
-> Source → [No Sanitization] → Sink = Injection Vulnerability
-> Applicable to: code security auditing across all languages. For language-specific Source/Sink lists, see languages/*.md.
+Use data-flow analysis to determine whether external influence reaches a security-sensitive operation despite applicable controls.
 
----
+## Model
 
-## Core Formula
-
-```
-Injection Vulnerability = Source → [No Sanitization] → Sink
+```text
+Source -> Propagation -> Security Controls -> Sink or Impact Point
 ```
 
-User-controllable input reaches a dangerous function with no effective sanitization along the way = vulnerability.
+- **Source**: request, message, file, environment, stored data, IPC, public API argument, or another attacker-influenced value.
+- **Propagation**: assignments, returns, object fields, collections, serialization, storage, callbacks, and cross-service boundaries.
+- **Security controls**: validation, encoding, parameterization, allowlists, authorization, normalization, type restrictions, and configuration.
+- **Sink or impact point**: interpreter, query, command, file, network request, parser, renderer, security decision, or state mutation.
 
-## Three Elements of Taint Analysis
+## Procedure
 
-| Element | Description |
-|---------|-------------|
-| Source (Taint Origin) | User-controllable input (HTTP parameters, headers, cookies, request body, file uploads, path parameters, database data) |
-| Propagation | Data flow path (assignment, concatenation, function return, collection storage, object properties, database storage) |
-| Sink (Convergence Point) | Dangerous operation point (SQL execution, command execution, file operations, HTTP requests, HTML output, deserialization) |
+1. Read the sensitive operation and identify the exact influential argument or state.
+2. Trace backward through callers, assignments, and boundaries to determine its origin.
+3. Trace forward from the external boundary when aliases or transformations are unclear.
+4. Record every relevant security control and evaluate it for this sink context.
+5. Confirm runtime selection and configuration when multiple implementations exist.
+6. Classify the candidate as confirmed, rejected, or unresolved.
 
-## Sink Classification Overview
+Direct paths are valid. Do not require an arbitrary number of call levels.
 
-| Sink Type | Vulnerability | CWE | Risk Level |
-|-----------|--------------|-----|------------|
-| SQL Execution | SQL Injection | 89 | Critical |
-| Command Execution | Command Injection | 78 | Critical |
-| Deserialization | RCE | 502 | Critical |
-| Expression Engine | RCE | 917 | Critical |
-| XML Parsing | XXE | 611 | High |
-| File Operations | Path Traversal | 22 | High |
-| HTTP Requests | SSRF | 918 | High |
-| HTML Output | XSS | 79 | Medium |
-| URL Redirect | Open Redirect | 601 | Medium |
+## Control Evaluation
 
-## Tracing Methods
+Controls are sink-specific:
 
-1. **Backward tracing from Sink**: Sink function ← parameter source ← ... ← Source
-2. **Forward tracing from Source**: Source → variable assignment → ... → Sink function
-3. **Check sanitization along the propagation path**: Effective sanitization → safe; No sanitization/bypassable → vulnerability
+- SQL: parameterize values and allowlist structural identifiers.
+- Commands: avoid shell interpretation; constrain executable and arguments.
+- Files: normalize against an allowed root and account for links and archive entries.
+- Requests: constrain protocol, destination, resolved address, and redirects.
+- HTML: encode for the exact HTML, attribute, URL, CSS, or JavaScript context.
+- Deserialization: constrain types and disable unsafe external resolution.
+- XML: disable DTD and external entity or schema resolution as appropriate.
+- Authorization: enforce the action and resource scope at the effective decision point.
 
-## Effective Sanitization vs Bypassable Sanitization per Sink Type
+A control name, helper name, or comment is not proof. Read its implementation or effective configuration.
 
-| Sink Type | Effective Sanitization | Ineffective/Bypassable |
-|-----------|----------------------|------------------------|
-| SQL | Parameterized queries, ORM parameterized methods | Blacklist filtering, escaping single quotes, addslashes |
-| Command | Whitelist + argument array (no shell=True) | Blacklist filtering of special characters |
-| File | Whitelist directory + realpath normalization then prefix check | Only filtering ../ |
-| HTTP | Domain whitelist + parsed IP check + DNS rebinding protection | Only filtering internal IPs |
-| HTML | Context-aware encoding (separate encoding for HTML/JS/CSS/URL) | Only filtering `<script>` |
-| Deserialization | Type whitelist | No effective generic sanitization |
-| XML | Disable external entities + disable DTD | Only filtering DOCTYPE |
+## Broken Boundaries
 
-## Audit Process
+When reflection, dynamic dispatch, callbacks, generated code, external libraries, or unavailable services prevent completion:
 
-```
-B1. Source Identification → B2. Sink Identification → B3. Taint Propagation Tracing → B4. Sanitization Verification
-```
-
-For each Sink, trace parameters backward to determine if they originate from a Source, and check whether effective sanitization exists along the propagation path.
+- record the last verified and first unavailable node;
+- explain why the boundary matters;
+- avoid assuming safe or unsafe behavior;
+- cap confidence and include the limitation in the report.

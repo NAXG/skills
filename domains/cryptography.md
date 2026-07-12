@@ -2,7 +2,7 @@
 
 > Loaded when the project has encryption/signing/JWT/key management operations
 
-## Audit Checklist
+## Verification Focus
 
 ### Key Management
 - [ ] Are there plaintext keys in source code/configuration files
@@ -30,28 +30,9 @@
 - [ ] TLS minimum version >= 1.2, certificate verification not disabled
 - [ ] Is the HSTS header set
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: secret.*=.*['"]|SECRET.*=.*['"]|key.*=.*['"]
-Grep: password.*=.*['"]|PASSWORD.*=.*['"]
-Grep: api_key.*=.*['"]|API_KEY.*=.*['"]
-Grep: private.key|PRIVATE_KEY|-----BEGIN.*PRIVATE
-Grep: jwt\.decode|jwt\.verify|JWT\.decode|JWT\.require
-Grep: Algorithm\.none|algorithm.*none|alg.*none
-Grep: setSigningKey|SigningKey|secret_key
-Grep: expiresIn|exp|expiration|TOKEN_EXPIRY
-Grep: DES|3DES|RC4|Blowfish|RC2
-Grep: ECB|MODE_ECB|AES/ECB
-Grep: md5|MD5|sha1|SHA1|SHA-1
-Grep: bcrypt|scrypt|argon2|PBKDF2
-Grep: Cipher\.getInstance|createCipheriv|AES\.new
-Grep: Math\.random|random\.randint|rand\(|mt_rand|math/rand
-Grep: SecureRandom|crypto\.randomBytes|secrets\.|crypto/rand
-Grep: TLSv1\.0|TLSv1\.1|SSLv3|SSLv2
-Grep: InsecureSkipVerify|verify.*false|VERIFY_NONE
-Grep: RSA|PKCS1|OAEP|keySize|key_size
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 

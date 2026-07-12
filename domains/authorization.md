@@ -4,7 +4,7 @@
 > Related dimensions: D2 (Authentication & Authorization), D3 (Data Access Control)
 > Loaded when role/permission/access control related functionality is detected
 
-## Audit Checklist
+## Verification Focus
 
 - [ ] Are all sensitive operations verified for permissions on the server side
 - [ ] Does resource access verify ownership / IDOR protection (cannot query by ID alone, must filter by current user)
@@ -24,18 +24,9 @@
 - **Rails**: `Model.find(params[:id])` queries globally without ownership filtering; use `current_user.models.find()` or Pundit/CanCanCan
 - **Flask**: Blueprints lack global permission checks; must handle uniformly in `before_request` or decorators
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: @login_required|@authenticated|isAuthenticated
-Grep: @admin_required|hasRole|@PreAuthorize|@Secured|@RolesAllowed
-Grep: authorize|Pundit|CanCan|cancan|ability
-Grep: permission|Permission|PERMISSION
-Grep: \.get\(.*id\)|\.find\(.*params\[:id\]|findById
-Grep: current_user|request\.user|@AuthenticationPrincipal
-Grep: anyRequest\(\)|permitAll|denyAll
-Grep: role|Role|ROLE_|is_admin|is_staff|is_superuser
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 

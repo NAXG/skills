@@ -31,48 +31,6 @@ Core: `#{}` = PreparedStatement parameter binding (safe), `${}` = direct string 
 | `wrapper.orderByAsc(userInput)` | SQL injection | User-controllable sort field |
 | `@SelectProvider` / `@UpdateProvider` | SQL injection | Provider method concatenation |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# XML ${} full scan
-\$\{[^}]+\}
-
-# WHERE condition injection (Critical)
-(WHERE|AND|OR|HAVING|SET)\s.*\$\{
-
-# ORDER/LIMIT injection (High)
-(ORDER\s+BY|GROUP\s+BY|LIMIT|OFFSET)\s+\$\{
-
-# Table/column name injection (High)
-(FROM|INTO|UPDATE|JOIN|SELECT)\s+\$\{
-
-# LIKE injection
-LIKE\s+['"]?%?\$\{
-
-# Hidden in conditional branches
-<if\s+test=.*\$\{|<when\s+test=.*\$\{|<foreach.*\$\{
-
-# MyBatis-Plus
-\.apply\s*\(.*\+|\.last\s*\(.*\+|\.having\s*\(.*\+|\.exists\s*\(.*\+
-
-# Provider
-@(Select|Insert|Update|Delete)Provider
-
-# Java-layer concatenation
-String\.format\s*\(.*"(SELECT|WHERE|ORDER|INSERT|UPDATE|DELETE)
-"(SELECT|WHERE|ORDER|INSERT|UPDATE|DELETE).*"\s*\+
-StringBuilder.*append.*"(SELECT|WHERE|ORDER)"
-```
-
-## Audit Checklist
-
-- [ ] Full scan of all `${}` usage in XML
-- [ ] Categorize `${}`: WHERE / ORDER BY / table-column names / LIKE / LIMIT
-- [ ] Hidden `${}` inside `<if>/<when>/<foreach>`
-- [ ] Trace each `${}` parameter data source (Controller -> Service -> Mapper)
-- [ ] MyBatis-Plus apply()/last()/having()/exists() concatenation
-- [ ] @SelectProvider/@UpdateProvider string concatenation
-- [ ] Java-layer StringBuilder/String.format building SQL fragments
-- [ ] Second-order injection: values from database re-concatenated into SQL
-- [ ] ORDER BY / table-column name whitelist validation
-- [ ] Whether LIKE uses `CONCAT('%', #{}, '%')` pattern
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

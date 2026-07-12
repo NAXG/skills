@@ -8,7 +8,7 @@
 |---------|------|------------------|
 | Actuator exposes all endpoints | Information disclosure/RCE | `management.endpoints.web.exposure.include: "*"` |
 | Actuator env shows values | Credential leakage | `show-values: ALWAYS` |
-| Spring Cloud Gateway Actuator RCE | RCE (CVE-2022-22947) | `endpoint.gateway.enabled: true` |
+| Exposed Gateway actuator controls | Internal route mutation or sensitive operations | `endpoint.gateway.enabled: true` plus reachable management endpoints |
 | CSRF globally disabled | CSRF | `csrf().disable()` |
 | permitAll overuse | Authentication bypass | `antMatchers("/**").permitAll()` |
 | Security filter chain ordering | Authentication bypass | Broader rules placed before strict rules |
@@ -16,7 +16,7 @@
 | Jackson enableDefaultTyping | Deserialization RCE | `enableDefaultTyping()` |
 | @JsonTypeInfo(use=Id.CLASS) | Deserialization RCE | Allows arbitrary class instantiation |
 | show-sql/include-stacktrace | Information disclosure | `show-sql=true`, `include-stacktrace=always` |
-| Static resource file: protocol | Path traversal (CVE-2018-1271) | `addResourceLocations("file:")` |
+| Static resource `file:` locations | Path exposure or traversal | `addResourceLocations("file:")` |
 | @DataScope annotation | SQL injection | `${params.dataScope}` concatenation in AOP |
 
 ## Sink Mapping
@@ -35,66 +35,6 @@
 | `"redirect:" + userInput` | Open redirect | Return value concatenation |
 | `Jwts.parser().parse()` | JWT bypass | No setSigningKey |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# SpEL injection
-@Value\s*\(.*#\{.*\}.*\)|SpelExpressionParser|parseExpression\s*\(
-StandardEvaluationContext
-
-# SQL/HQL injection
-@Query.*\+\s*[a-zA-Z]|createQuery\s*\(.*\+|jdbcTemplate\.(query|update).*\+
-String.*=.*"SELECT.*\+
-
-# Deserialization
-enableDefaultTyping|@JsonTypeInfo.*Id\.CLASS|readObject\s*\(
-new\s+XStream\s*\(\)
-
-# Actuator
-management\.endpoints.*include.*\*
-
-# Authentication & authorization
-permitAll\(\)|csrf\(\)\.disable|@PreAuthorize.*\+
-
-# XXE
-DocumentBuilderFactory\.newInstance|SAXParserFactory\.newInstance
-
-# File operations
-getOriginalFilename\(\).*transferTo|FileCopyUtils
-
-# SSRF
-RestTemplate|WebClient.*getParameter|getForObject.*request
-
-# Open redirect
-return.*"redirect:".*request|ModelAndView.*"forward:"
-
-# Sensitive information
-printStackTrace|getStackTrace|show-sql=true|include-stacktrace=always
-
-# CORS
-allowedOrigins.*\*|allowCredentials.*true
-
-# JWT
-\.parse\((?!.*setSigningKey)|SECRET.*=.*"[^"]{1,16}"
-
-# @DataScope SQL injection
-@DataScope|params\.dataScope|\$\{params\.dataScope\}
-```
-
-## Audit Checklist
-
-- [ ] Spring Boot version and known CVEs
-- [ ] SpelExpressionParser usage (SpEL injection)
-- [ ] Actuator endpoint exposure scope
-- [ ] SQL/HQL string concatenation
-- [ ] enableDefaultTyping / @JsonTypeInfo (deserialization)
-- [ ] File upload path handling
-- [ ] RestTemplate/WebClient SSRF
-- [ ] CORS allowedOrigins configuration
-- [ ] Security filterChain ordering and permitAll scope
-- [ ] Whether CSRF disabling is justified
-- [ ] JWT signature verification and key strength
-- [ ] Whether exception handling leaks stack traces
-- [ ] XXE protection (DocumentBuilderFactory configuration)
-- [ ] application.properties/yml sensitive configuration
-- [ ] @DataScope / AOP aspect SQL concatenation
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

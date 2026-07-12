@@ -33,56 +33,6 @@
 | `redirect($request->input())` | Open redirect | Target not validated |
 | `simplexml_load_string($input)` | XXE | External entities |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# Mass Assignment
-::create\s*\(\s*\$request->all|->fill\s*\(\s*\$request|->update\s*\(\s*\$request->all
-
-# SQL injection
-DB::(select|statement|raw|delete|update|insert)\s*\(.*\$|whereRaw.*\$|orderByRaw.*\$
-havingRaw|groupByRaw
-
-# Deserialization
-unserialize\s*\(|APP_KEY\s*=
-
-# SSTI/XSS
-\{\!\!.*\$|@php.*\$request|Blade::render.*\$
-
-# Path traversal/file inclusion
-Storage::(get|put|delete).*\$request|include.*\$request|require.*\$request
-
-# SSRF
-Http::(get|post).*\$request|file_get_contents.*\$request
-
-# Command injection
-exec\s*\(.*\$|shell_exec|system\s*\(|passthru
-
-# CSRF
-VerifyCsrfToken.*\$except
-
-# Sensitive information
-APP_DEBUG=true|dd\(|dump\(|var_dump\(
-
-# Open redirect
-redirect\s*\(\s*\$request
-
-# XXE
-simplexml_load_(string|file)|DOMDocument.*loadXML
-```
-
-## Audit Checklist
-
-- [ ] .env in .gitignore and not accessible via HTTP
-- [ ] APP_DEBUG production configuration
-- [ ] Model $fillable/$guarded defined
-- [ ] create/fill/update using $request->all()
-- [ ] whereRaw/orderByRaw SQL injection
-- [ ] unserialize and APP_KEY leakage
-- [ ] {!! !!} Blade unescaped output
-- [ ] File operation path concatenation
-- [ ] Http::get / file_get_contents SSRF
-- [ ] exec/shell_exec command injection
-- [ ] VerifyCsrfToken $except scope
-- [ ] redirect open redirect
-- [ ] Login/registration endpoint rate limiting
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

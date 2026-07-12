@@ -22,32 +22,6 @@
 | `open(f"/uploads/{file.filename}")` | Path traversal | Filename not sanitized |
 | `def f(data: dict)` | Validation bypass | No Pydantic schema |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# Routes
-@(app|router)\.(get|post|put|delete|patch)\s*\(
-
-# Pydantic bypass
-def\s+\w+\([^)]*:\s*dict[^)]*\)
-
-# Background tasks
-BackgroundTasks\.add_task
-
-# SQL injection
-db\.execute\s*\(f['"']|text\s*\(f['"']
-
-# File upload
-UploadFile.*file\.filename
-```
-
-## Audit Checklist
-
-- [ ] All endpoints have appropriate auth Depends
-- [ ] Pydantic schema used (not dict)
-- [ ] response_model excludes sensitive fields
-- [ ] SQLAlchemy raw SQL / text() concatenation
-- [ ] BackgroundTasks parameter source
-- [ ] File upload path and type validation
-- [ ] CORSMiddleware configuration
-- [ ] IDOR (path parameters without ownership validation)
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

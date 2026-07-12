@@ -28,40 +28,6 @@
 | `!{var}` (Pug) | XSS | Unescaped output |
 | `eval()` / `Function()` | Code injection | User input execution |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# Command injection
-exec\s*\(|spawn\s*\(|child_process
-
-# NoSQL injection
-findOne\s*\(|find\s*\(|updateOne\s*\(
-
-# Prototype pollution
-\.merge\s*\(|Object\.assign\s*\(|__proto__
-
-# XSS
-<%-|{{{
-
-# Path traversal
-sendFile\s*\(|res\.download\s*\(
-
-# CORS
-cors\s*\(\s*\)|origin:\s*['"]?\*|callback\s*\(null,\s*origin\)
-
-# Session
-secret:\s*['"][^'"]{1,20}['"]
-```
-
-## Audit Checklist
-
-- [ ] Whether helmet middleware is enabled
-- [ ] CORS origin configuration (avoid * or reflection)
-- [ ] exec/spawn command injection
-- [ ] MongoDB query input type validation (NoSQL injection)
-- [ ] _.merge / Object.assign (prototype pollution)
-- [ ] Template engine unescaped markers (<%-, {{{, !{)
-- [ ] sendFile/download path traversal
-- [ ] Session secret strength and cookie security configuration
-- [ ] Whether error handling leaks stack traces
-- [ ] npm audit dependency vulnerabilities
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.
