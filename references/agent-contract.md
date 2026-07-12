@@ -1,316 +1,125 @@
 # Agent Contract
 
-> Load this file before launching parallel Agents in Phase 2.
+Use this contract when audit work is delegated. Delegation is optional; the main Agent follows the same evidence rules.
 
-## Contract Text (Injected into Every Agent)
+## Contents
 
-```text
----Agent Contract---
-1. Search paths: {paths}. Exclude: node_modules, .git, build, target, bin, obj, dist, vendor, __pycache__, .gradle, coverage, .next, .nuxt, out, public/assets
-2. Must use Grep/Glob/Read tools. grep/find/cat in Bash are prohibited.
-3. Tool call limits (see "Tool Call Limits" section below), Bash ≤10 calls. max_turns: {N}. Document preloading uses a separate budget (up to 10 Read calls, not counted against the main limit).
-4. Turn reservation: When turns_used ≥ max_turns-5, stop exploration and produce structured output. Additionally, output a progress checkpoint every 10 turns (format: `[CHECKPOINT] turn:{N} findings:{count} files_read:{count} remaining_dims:{list}`).
-5. Search strategy: Grep to locate line numbers → Read offset/limit for context (±20 lines). Reading >500 lines at once is prohibited.
-6. Output: Return using the structured template. Returning large blocks of raw code (>3 lines) is prohibited.
-7. Merge report when ≥5 similar vulnerabilities found. For the same pattern across multiple files, list them without deep-diving each one.
-8. Deep-traced data flow total budget: ≤ 20 per Agent. Agent allocates across Sink categories by risk priority. No single category may consume > 50% of budget.
-9. Data flow tracing: Source → [Transform1 ... TransformN] → Sink, trace at least 3 levels of call chain.
-10. Truncation defense: AGENT_RESULT at the beginning, AGENT_RESULT_END sentinel at the end.
-11. Anti-hallucination: Every finding must reference actual Read tool output. Guessing paths and reporting unread files are prohibited.
-12. Test directory strategy: Exclude test/tests by default; but D7 (hardcoded secrets) and D8 (configuration defects) still require scanning test directories.
-13. Pre-validation: Every Critical/High finding must perform inline pre-validation (simplified four-step validation).
-    Medium/Low may mark validation: skip. Pre-validation does not consume additional tool call budget—
-    use the code context already read when discovering the vulnerability.
----End Contract---
-```
+- Assignment contract
+- Discovery evidence
+- Finding evidence
+- Coverage output
+- Validation handoff
+- Truncation handling
 
-### Tool Call Limits
+## Assignment Contract
 
-Per Agent **during a single round of execution** (from launch to AGENT_RESULT_END):
+Provide each Agent with:
 
-| Tool Category | Limit | Description |
-|---------------|-------|-------------|
-| Grep + Glob + Read | Combined limit (dynamic by project scale): <10K LOC = 60, 10K-50K LOC = 80, >50K LOC = 100 | Search and read operations. Document preloading Read calls (up to 10) are excluded from this limit and counted separately |
-| Bash | ≤ 10 calls | Not counted toward the 60 call limit |
-| Edit + Write | 0 calls | Agents must not modify target code |
+- project paths and explicit exclusions
+- assigned languages, modules, trust boundaries, or dimensions
+- relevant language, framework, and domain modules
+- known entry points and security controls
+- previous candidates, rejected findings, and unresolved boundaries
 
-> When limits are exceeded, the Agent should immediately output currently collected findings and end with AGENT_RESULT_END.
+Partition by independent attack surface. Keep a Source-to-Sink path and its security controls within one assignment whenever possible.
 
-### Scan Strategy: Breadth vs Depth Budget Allocation
+Agents must not modify the audited project. They may use any available read-only discovery or analysis capability.
 
-```text
-Phase A — Breadth Scanning (first 60% of tool budget):
-  At least one Grep round per Sink category for each assigned dimension
-  Goal: identify attack surface breadth first
+## Required Behavior
 
-Phase B — Depth Tracing (remaining 40% of tool budget):
-  Complete Source→Sink data flow tracing for highest-risk Sinks
-  Prioritize Sinks with Critical potential (unauthenticated + high impact)
+1. Start from architecture, entry points, or security-sensitive operations relevant to the assignment.
+2. Use the strongest available discovery method; text search is a fallback, not a requirement.
+3. Read the enclosing code before classifying a candidate.
+4. Trace attacker influence or verify the effective security control.
+5. Reject candidates that are unreachable, safely controlled, or irrelevant.
+6. Record unavailable source, dynamic dispatch, reflection, callbacks, generated code, and external libraries as explicit boundaries.
+7. Report only code actually read.
+8. Return structured output before the available response budget is exhausted.
 
-Budget exhaustion rule:
-  When breadth phase budget is exhausted → stop breadth, record unsearched categories in gaps
-  Must not sacrifice depth budget to complete breadth scanning
-```
+## Discovery Evidence
 
-### Sink Standard Classification Table
-
-| Sink Category | Typical Functions/APIs | Associated CWE |
-|---------------|----------------------|----------------|
-| SQL Sink | execute(), query(), raw() | CWE-89 |
-| Command Sink | exec(), system(), popen() | CWE-78 |
-| File Sink | open(), readFile(), writeFile() | CWE-22, CWE-73 |
-| HTTP Sink | fetch(), request(), redirect() | CWE-918 (SSRF) |
-| Deserialization Sink | deserialize(), pickle.loads(), readObject() | CWE-502 |
-| Template Sink | render(), render_template_string() | CWE-1336 |
-| LDAP Sink | search(), bind() | CWE-90 |
-| Crypto Sink | encrypt(), hash(), sign() | CWE-327 |
-
-Deep-traced data flow total budget: ≤ 20 per Agent. Agent allocates across Sink categories by risk priority. No single category may consume > 50% of budget.
-
-### Call Chain Tracing Rules
-
-- Trace at least 3 levels of call chain (Source → intermediate functions → Sink)
-- **Chain break handling**: When the call chain cannot be continued due to dynamic dispatch, reflection, callbacks, etc.:
-  - Record the breakpoint location (file + line number + break reason)
-  - Mark as `chain_status: broken`
-  - Does not count as coverage failure, but the finding must note `confidence: medium` (not high)
-  - Break reason categories: `reflection` | `dynamic_dispatch` | `callback` | `async_boundary` | `external_library`
-
-## Language/Framework Module Preloading (Mandatory)
-
-**This Agent must load** tech stack-related documents immediately upon launch (not loaded by the main thread):
-
-1. **When a framework is identified, must load the corresponding frameworks/*.md**
-   - high confidence (>0.8): must load
-   - medium confidence (0.5-0.8): recommended to load
-   - Multiple frameworks: sort by priority, load high confidence first
-   - Framework and language module selection rules: see [Pattern Library Routing](pattern-library-routing.md)
-
-2. **When a language is identified, must load the corresponding languages/*.md (main document)**
-   - Java projects must load `languages/java.md`
-   - Python projects must load `languages/python.md`
-   - Same for other languages
-
-3. **Budget allocation adjustments**
-   - Document preloading has a **separate** budget: up to 10 Read calls, not counted against the main Grep+Glob+Read limit
-   - Main limit is dynamic by project scale (see Tool Call Limits table)
-   - max_turns recommendation: R1 Agent = 25 (previously 20), reserving 5 turns for document loading
-
-4. **Preloading priority**
-   - P0: Language main document (e.g., languages/java.md)
-   - P1: high confidence framework documents
-   - P2: medium confidence framework documents
-   - P3: Related topic documents (e.g., java_deserialization.md, as needed)
-
-5. **Verification requirements**
-   - Agent must report `modules_loaded` in its output
-   - If no language/framework documents were loaded, must explain why
-   - Must not skip preloading citing "insufficient tool budget"
-
-## R2 Additional Constraints
-
-- Do not re-read `FILES_READ` by default; only allowed for attack chain validation, new finding backtracking, or HOTSPOTS correlation verification, with stated justification
-- Full field definitions, data formats, and behavioral rules for cross-round state transfer: see the "Cross-Round State Transfer Protocol" section in execution-controller.md
-- Do not reuse `GREP_DONE` by default; only allowed for verifying new evidence or cross-module propagation, with stated justification
-- Skip `CLEAN` and `FALSE_POSITIVES` by default; review is allowed when conflicting evidence arises, with the conflict source recorded
-
-## Semgrep Verification Agent (`agent-semgrep-verify`)
-
-**Execution phase**: Phase 4a (Validation — Semgrep Verification)
-
-Purpose: During the unified Phase 4 validation stage, verify all hits in the parsed `semgrep-findings.json`.
-
-Input:
-- `semgrep-findings.json` (produced by Phase 2)
-- Read code evidence (Read/Grep)
-
-Must output:
+Report each meaningful discovery activity using:
 
 ```text
-===SEMGREP_VERIFY===
-semgrep_findings_total: {n}
-confirmed: [{finding_id,...}]
-rejected: [{finding_id,...}]
-needs_manual: [{finding_id,...}]
-unresolved_findings_count: {n}
-rule_hotspots: [{rule_id:count,...}]
-file_hotspots: [{file:count,...}]
-===END_SEMGREP_VERIFY===
+discovery_evidence:
+  - method: framework_inventory | ast | analyzer | text_search | manual
+    scope: {files or directories inspected}
+    target: {source, sink, control, configuration, or dependency family}
+    discovered: {candidate count}
+    reviewed: {candidate count}
+    limitations: {unresolved boundaries or none}
 ```
 
 Rules:
-- Every finding must be categorized as `confirmed/rejected/needs_manual`
-- When `semgrep_status=completed`: `confirmed + rejected + needs_manual = semgrep_findings_total`
-- No "unarchived and ignored" findings allowed
-- `rule_hotspots/file_hotspots` provided for next round reference
 
-## MANDATORY Output Template — Non-conforming output will be treated as TRUNCATED
+- A match is not a finding.
+- A zero-result search does not prove absence.
+- Different discovery methods may contribute to the same candidate set.
+- Record the effective scope, not only the query or tool name.
 
-**Format is strictly enforced.** Agents producing free-form Markdown instead of this template are handled through the recovery procedure.
+## Finding Output
 
 ```text
 ===AGENT_RESULT===
 agent_id: {id}
-round: {n}
-dimensions: D1,D3,D5
-coverage: D1=✅,D3=⚠️,D5=✅
-modules_loaded: spring.md,java.md
-files_read_count: 23
-tool_calls: Grep=18,Glob=5,Read=20,Bash=3
-hotspots: file:lines — reason
-gaps: D3
+assignment: {scope}
+modules_loaded: {files}
+coverage: D1={status},...,D10={status}
+limitations: {list or none}
 
-[F001] Critical | CWE-89 | SQL Injection in UserController
-  file: src/main/java/UserController.java:45-52
-  dim: D1
-  confidence: high
-  source: request.getParameter("id") :42
-  sink: jdbcTemplate.query(sql) :50
-  flow: :42 → :45(concat) → :50
-  evidence: String sql = "SELECT * FROM users WHERE id = " + id;
-  impact: Attacker can inject arbitrary SQL
-  validation: pass | 1:pass(flow_complete) 2:pass(no_sanitizer) 3:pass(unauth_endpoint) 4:pass(full_db_read)
+discovery_evidence:
+  - method: {method}
+    scope: {scope}
+    target: {target}
+    discovered: {n}
+    reviewed: {n}
+    limitations: {text}
 
-[F002] ...
+[F-001] {severity} | {CWE or category} | {title}
+  file: {path}:{line}
+  confidence: verified | high | medium | unresolved
+  source: {attacker-controlled origin or control entry}
+  propagation: {relevant transformations and security controls}
+  sink: {security-sensitive operation or impact point}
+  evidence: {actual code, at most 3 lines}
+  preconditions: {authentication, role, configuration, or environment}
+  impact: {bounded impact statement}
+  validation: pass | partial | unresolved
 
 ===AGENT_RESULT_END===
 ```
 
-### Field Descriptions
+Finding rules:
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| agent_id | Yes | Agent unique identifier |
-| round | Yes | Round number |
-| dimensions | Yes | List of responsible dimensions |
-| coverage | Yes | Coverage status per dimension |
-| modules_loaded | Yes | Loaded language/framework modules |
-| files_read_count | Yes | Total files read |
-| tool_calls | Yes | Tool call counts by category |
-| hotspots | No | Recommended hotspots for next round review |
-| gaps | No | Dimensions not fully covered |
+- Use IDs local to the Agent; the main thread renumbers after deduplication.
+- Direct Source-to-Sink paths are valid; do not add artificial call depth.
+- A broken path is not Critical or High unless independent evidence resolves the boundary.
+- Similar occurrences with the same root cause may be grouped, but preserve every affected location.
 
-### Finding Field Descriptions
+## Coverage Output
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| [FNNN] | Yes | Sequence number (F001, F002, ...), used for truncation recovery |
-| severity | Yes | Critical \| High \| Medium \| Low |
-| CWE | Yes | CWE number |
-| title | Yes | Vulnerability title |
-| file | Yes | File path:line range |
-| dim | Yes | Associated dimension |
-| confidence | Yes | high \| medium \| low |
-| source | Yes | Source description + line number |
-| sink | Yes | Sink description + line number |
-| flow | Yes | Data flow path (line → line) |
-| evidence | Yes | Actual code evidence (≤3 lines) |
-| impact | Yes | Impact description |
-| validation | Yes (Critical/High) | Pre-validation conclusion. Format: `{overall} \| 1:{result}({reason}) 2:{result}({reason}) 3:{result}({reason}) 4:{result}({reason})`. overall: pass\|partial\|skip. Per-step result: pass\|fail\|uncertain. Medium/Low may mark `skip` |
+Use the definitions in `coverage-matrix.md`:
 
-### Truncation Detection
+- `✅`: applicable attack surface enumerated and material candidates reviewed
+- `⚠️`: partial review, sampling, or unresolved boundary
+- `❌`: not audited
+- `N/A`: architecture evidence shows the dimension does not apply
 
-Truncation detection condition: missing `===AGENT_RESULT_END===`
+Coverage must reference discovery evidence. Search volume, tool count, and zero-result queries are not coverage evidence.
 
-### Pre-Validation Four-Step Summary
+## Validation Handoff
 
-When an Agent discovers a Critical/High vulnerability, it performs in-place pre-validation (simplified version of the four-step validation from validation-and-severity.md) using existing code context:
+For every Critical or High candidate, include the decisive files and unresolved questions needed by a validator.
 
-| Step | Validation Item | Assessment Method |
-|------|----------------|-------------------|
-| 1 | Data flow completeness | Is there effective truncation in the Source→Sink path? (already have the flow field, just assess) |
-| 2 | Protection bypassability | Does a sanitizer/validator exist? If so, can it be bypassed? |
-| 3 | Precondition satisfiability | Does the endpoint require authentication? Is it attacker-reachable? |
-| 4 | Impact scope | Maximum damage upon successful exploitation? |
+A validation Agent must independently read the decisive code. It may confirm, downgrade, reject, or leave the finding unresolved. It must not trust excerpts without checking their source.
 
-`validation` field format:
-```
-validation: {overall} | 1:{result}({reason}) 2:{result}({reason}) 3:{result}({reason}) 4:{result}({reason})
-```
+## Format and Truncation
 
-- `overall`: `pass` | `partial` | `skip`
-- Per-step `result`: `pass` | `fail` | `uncertain`
-- `pass`: All four steps passed; Phase 4 only needs spot-checking
-- `partial`: Some steps uncertain; Phase 4 needs focused validation
-- `skip`: Agent ran out of tool budget; Phase 4 needs full validation
+Missing `===AGENT_RESULT_END===` indicates truncation.
 
-## Validation Agent Contract (`agent-validate-*`)
+- Preserve only complete findings and complete discovery records.
+- Mark affected dimensions `⚠️`.
+- Continue with a narrower assignment or in the main thread.
+- Do not elevate findings recovered from incomplete output.
 
-**Execution phase**: Phase 4c (Cross-Validation)
-
-Input:
-- Findings list (including Phase 2 Agent original output + pre-validation status)
-- Phase 2.5 merged_findings context
-
-Tasks:
-- Perform independent validation for each assigned finding
-- Must re-read key code (do not trust Phase 2 Agent's evidence field)
-- Output validation conclusions
-
-Constraints:
-- max_turns: 15
-- Tool calls: Grep+Glob+Read ≤ base(20) + per_finding(8), capped at 60, Bash ≤ 5
-- Must not modify the finding's classification (CWE) or type; can only modify severity and confidence
-- Each Critical/High must reference specific code lines (file:line)
-
-**Cross-validation principle**:
-- Validation Agents **must validate findings from other** Phase 2 Agents (cannot validate their own)
-- Assignment strategy: cross-assign by Phase 2 Agent source
-- If only 1 Phase 2 Agent: the Validation Agent must independently re-read all critical code paths (cannot rely on Phase 2 Agent's evidence), and must execute the full 4-step validation for every Critical/High finding
-
-**Grouping strategy** (reduce redundant code reads):
-- Findings from the same file/module should be assigned to the same Validation Agent where possible
-- Use `file_hotspots` (produced by Phase 4a) as the grouping basis
-
-**Output template**:
-
-```text
-===VALIDATION_RESULT===
-agent_id: {agent_id}
-round: {n}
-validated_count: {n}
-source_agents: {list of validated Phase 2 Agents}
-
-[V-FNNN] confirmed | {original severity} → {validated severity}
-  original: {source_agent_id} [FNNN]
-  verification: 1:{result} 2:{result} 3:{result} 4:{result}
-  evidence_file: {file}:{line}
-  notes: {validation notes}
-
-[V-FNNN] downgraded | {original severity} → {validated severity}
-  original: {source_agent_id} [FNNN]
-  verification: 1:{result} 2:{result} 3:{result} 4:{result}
-  reason: {downgrade reason + code evidence}
-  evidence_file: {file}:{line}
-
-[V-FNNN] rejected
-  original: {source_agent_id} [FNNN]
-  verification: 1:{result}
-  reason: {rejection reason}
-
-===VALIDATION_RESULT_END===
-```
-
-**Degradation path**: When a Validation Agent fails or is truncated, fall back to main thread validation without blocking the flow.
-
-### Format Anomaly Handling
-
-Format anomalies (distinct from truncation):
-- `===AGENT_RESULT===` exists but key fields are missing (e.g., no agent_id or dimensions)
-- Finding format does not match the [FNNN] pattern
-- Handling: extract parseable findings; discard unparseable portions and log a warning
-
-## Truncation Handling
-
-Apply the proactive compression and recovery procedure in [Agent Output Truncation Recovery](agent-output-recovery.md).
-
-If the main thread detects a missing `===AGENT_RESULT_END===`:
-
-1. Check whether the agent_id line exists
-2. agent_id exists (mild truncation): preserve coverage and file traces; determine completed finding count via the last `[FNNN]`
-3. agent_id missing (severe truncation): forcibly downgrade that Agent's dimensions to ⚠️ and fill gaps in the next round
-
-Constraints:
-- Findings in a truncated state must not be directly elevated to Critical/High
-- Must not claim "full coverage" for that dimension until recovery is complete
-- For detailed recovery process, see [Agent Output Truncation Recovery](agent-output-recovery.md)
+Read `agent-output-recovery.md` for the recovery procedure.

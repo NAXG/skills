@@ -1,296 +1,146 @@
-# 10-Dimension Coverage Matrix
+# Security Coverage Matrix
 
-> Load after Phase 2 completion. Used to verify coverage completeness; does not drive the audit.
+Use D1-D10 as an internal coverage model. It overlaps with OWASP categories but is not a claim of formal OWASP Top 10 certification.
 
-## Usage
+## Contents
 
-After Phase 2 completion, check coverage status for each dimension against this matrix:
-- ✅ Covered — In-depth analysis performed (code reading + data flow tracing)
-- ⚠️ Shallow coverage — Only Grep-searched, not deeply verified
-- ❌ Not covered — Not addressed at all
-- N/A Not applicable — This dimension does not apply to the current project
+- Status definitions
+- N/A rules
+- Coverage tracks
+- D1-D10 questions
+- Mode requirements
 
-**Termination condition: Coverage ≥ 80% and D1-D3 all ✅ before entering the report phase. Deep mode requires Coverage ≥ 90%.**
+## Status Definitions
 
----
+| Status | Meaning |
+|--------|---------|
+| `✅` | Applicable attack surface was enumerated and material candidates were reviewed with code evidence. |
+| `⚠️` | Review was partial, sampled, or blocked by an unresolved boundary. |
+| `❌` | The dimension was not audited. |
+| `N/A` | Architecture, dependencies, and exposed functionality show that the dimension does not apply. |
 
-## N/A Determination Rules
+Every status must cite discovery evidence or a concrete limitation.
 
-### Determination Conditions
+## N/A Rules
 
-Marking a dimension as N/A requires **all** of:
-1. Phase 0 reconnaissance did not detect key Sink categories for that dimension
-2. Agent Grep searches returned zero hits (at least 3 **distinct** related pattern searches with no results)
-3. The Grep patterns used must cover at least 2 different Sink sub-categories for that dimension (e.g., for D6/SSRF: both HTTP client calls AND webhook/callback patterns)
-4. N/A determination must be documented with the specific Grep patterns tried and their results
+N/A requires affirmative architecture evidence, such as:
 
-### Constraints
+- the relevant component or dependency is absent;
+- the project exposes no applicable interface or operation;
+- the dimension belongs to an external component outside the supplied source;
+- a library has no authentication or endpoint-authorization responsibility.
 
-- **D1 (Injection) does not allow N/A**: All projects may have injection risks
-- **D2 (Authentication) and D3 (Authorization)**: N/A only allowed for library projects (no HTTP entry points); not allowed for web applications
-- D4-D10: May be marked N/A when determination conditions are met
+Text-search or analyzer zero results may support an N/A decision but cannot establish it alone.
 
-### Overall Scoring Formula
+D1 is normally applicable because parsers, interpreters, query builders, templates, or command construction can exist outside web applications. D2 and D3 may be N/A for libraries without identity or access-control responsibilities.
+
+## Coverage Tracks
+
+### Sink-Driven: D1, D4, D5, D6
+
+Enumerate relevant sensitive-operation families, review discovered candidates, and trace attacker influence or prove the path safe.
+
+Evidence includes:
+
+- candidate source and discovery method
+- reviewed versus unresolved candidates
+- complete or broken data-flow boundaries
+- effective sanitization or allowlisting
+
+### Control-Driven: D3, D9
+
+Enumerate sensitive operations and verify effective authorization, ownership, state transitions, concurrency controls, and replay or idempotency behavior.
 
 ```text
-Coverage = ✅ count / (10 - N/A count)
+endpoint_review_rate = reviewed sensitive operations / discovered sensitive operations
 ```
 
-> Dimension assessment: a dimension is marked ✅ only when all Tracks within that dimension meet the ✅ standard. If any Track is ⚠️ or ❌, the dimension is downgraded.
+The rate describes scope; it does not replace evidence.
 
----
+### Configuration-Driven: D2, D7, D8, D10
+
+Identify active configuration, secrets, policies, build inputs, and resolved dependencies. Verify effective runtime behavior where source alone is ambiguous.
 
 ## D1: Injection
 
-**Key question:** Can user input reach SQL/Cmd/LDAP/SSTI/SpEL/ORM execution points?
+Can attacker-controlled data influence SQL, commands, expressions, templates, LDAP, XML/XPath, NoSQL, HTML, or another interpreter?
 
-Checklist:
-- [ ] SQL Injection — String-concatenated SQL, dynamic query building, ORM raw queries
-- [ ] Command Injection — Do system command execution functions accept user input?
-- [ ] LDAP Injection — Do LDAP queries use unfiltered input?
-- [ ] Template Injection (SSTI) — Does the template engine render user-controlled strings?
-- [ ] Expression Injection (SpEL/OGNL/EL) — Does expression evaluation use user input?
-- [ ] NoSQL Injection — Do MongoDB/Redis queries use unvalidated input?
-- [ ] XPath/XML Injection — Do XML queries/parsing use user input?
-- [ ] XSS (Reflected) — Is user input written directly to HTTP response/HTML without encoding?
-- [ ] XSS (Stored) — Is stored user data encoded when displayed?
-- [ ] XSS (DOM-based) — Does frontend JavaScript insert user input into the DOM (innerHTML/document.write, etc.)?
-
-**Depth standard:** Trace at least 3 complete Source→Sink data flow paths.
-
----
+Review dynamic query or expression construction, shell boundaries, output context, and project-specific wrappers.
 
 ## D2: Authentication
 
-**Key question:** Are token generation, validation, and expiration complete? Can authentication be bypassed?
+Can identity establishment, credential recovery, session creation, token validation, expiration, or MFA be bypassed or weakened?
 
-Checklist:
-- [ ] Token/Session Generation — Uses secure random numbers? Sufficient entropy?
-- [ ] Token Validation — Is the signature verified? Is expiration checked? Is the issuer checked?
-- [ ] Password Storage — Uses secure hash algorithms (bcrypt/scrypt/argon2)?
-- [ ] Authentication Bypass — Are there whitelisted paths that bypass authentication?
-- [ ] Session Management — Session fixation, session hijacking risks
-- [ ] Multi-factor Authentication — Can it be bypassed or downgraded?
-- [ ] Default Credentials — Are there hardcoded usernames/passwords?
-
-**Depth standard:** Read the complete authentication filter/middleware code; trace the token lifecycle.
-
----
+Trace the full active authentication chain and its configuration.
 
 ## D3: Authorization
 
-**Key question:** Does every sensitive operation verify user ownership? Are there horizontal/vertical privilege escalation paths?
+Does every sensitive operation enforce role, tenant, ownership, and object-level access after authentication?
 
-Checklist:
-- [ ] Horizontal Privilege Escalation (IDOR) — Is ownership verified when accessing another user's resources?
-- [ ] Vertical Privilege Escalation — Can regular users access admin interfaces?
-- [ ] Permission Annotations/Decorators — Is there actual AOP/middleware implementation?
-- [ ] Object-Level Access Control — Do modify/delete operations verify ownership?
-- [ ] Function-Level Access Control — Do admin functions have separate permission checks?
-- [ ] Batch Operations — Are permissions verified for each ID in batch operations?
+Compare related read, create, update, delete, export, and batch operations.
 
-**Depth standard:** Verify complete authorization chains for at least 5 sensitive endpoints.
+## D4: Deserialization and Parsing
 
----
+Can untrusted serialized, polymorphic, XML, YAML, binary, or custom protocol data instantiate dangerous types or trigger external resolution?
 
-## D4: Insecure Deserialization
-
-**Key question:** Does untrusted data undergo deserialization?
-
-Checklist:
-- [ ] Native Deserialization — Java readObject / Python pickle / PHP unserialize
-- [ ] JSON Deserialization — Polymorphic type handling (Jackson defaultTyping, Fastjson autoType)
-- [ ] XML Deserialization — XXE attacks, XStream deserialization
-- [ ] Custom Protocols — Custom serialization/deserialization implementations
-- [ ] Class Loading — Can dynamic class loading be exploited?
-
-**Depth standard:** Confirm whether deserialization entry points accept external input; check type whitelists/blacklists.
-
----
+Verify the actual parser configuration and accepted input boundary.
 
 ## D5: File Operations
 
-**Key question:** Are upload/download paths controllable? Is path traversal possible?
+Can external input influence file names, paths, archives, temporary files, uploads, downloads, permissions, or symbolic links?
 
-Checklist:
-- [ ] File Upload — File type validation, storage path control, filename handling
-- [ ] File Download — Can path parameters be manipulated (../)?
-- [ ] Path Traversal — Does file path concatenation use user input?
-- [ ] File Inclusion — Does dynamic file inclusion use user input (PHP include)?
-- [ ] Temporary Files — Is temporary file creation secure (permissions, naming)?
-- [ ] ZIP Extraction — Is Zip Slip attack defended against?
+Trace normalized paths to the final filesystem operation.
 
-**Depth standard:** Trace the complete path of filename/path parameters from request to filesystem operations.
+## D6: Server-Side Requests
 
----
+Can external input influence outbound URLs, hosts, redirects, callbacks, imports, previews, JDBC URLs, or resource fetches?
 
-## D6: SSRF (Server-Side Request Forgery)
+Verify protocol, host, resolved IP, redirect, and DNS-rebinding controls where applicable.
 
-**Key question:** Is the URL of server-side HTTP requests user-controllable?
+## D7: Cryptography and Secrets
 
-Checklist:
-- [ ] HTTP Client Calls — Are URL parameters from user input?
-- [ ] Data Import/Export — Are external URL data sources controllable?
-- [ ] JDBC URL — Are database connection strings user-controllable?
-- [ ] Image/Resource Fetching — Are avatar/preview image URLs user-controllable?
-- [ ] Webhook/Callback — Can callback URLs point to internal networks?
-- [ ] DNS Rebinding — Is DNS resolution validated only once?
+Are security-sensitive keys, randomness, algorithms, modes, nonces, signatures, certificates, and password hashes used safely?
 
-**Depth standard:** Confirm URL validation logic completeness (protocol whitelist, IP blacklist, DNS rebinding defense).
+Distinguish security use from checksums, fixtures, and non-production examples.
 
----
+## D8: Security Configuration
 
-## D7: Cryptographic Failures
+Do active production settings expose debug behavior, management endpoints, permissive CORS, unsafe headers, verbose errors, or default credentials?
 
-**Key question:** Hardcoded keys? Weak algorithms? Insecure key management?
+Resolve configuration precedence before reporting a setting.
 
-Checklist:
-- [ ] Hardcoded Keys/Passwords — Are there plaintext keys in the code?
-- [ ] Weak Hash Algorithms — MD5/SHA1 used for password hashing
-- [ ] Weak Encryption Algorithms — DES/3DES/RC4 and other deprecated algorithms
-- [ ] ECB Mode — AES-ECB mode usage
-- [ ] IV/Nonce Reuse — Is the initialization vector fixed or predictable?
-- [ ] Random Number Quality — Is Math.random()/rand() used to generate security tokens?
-- [ ] Certificate Validation — Is HTTPS certificate validation disabled?
+## D9: Business Logic and Concurrency
 
-**Depth standard:** Trace the complete key lifecycle (generation → storage → usage → rotation).
+Can workflows be skipped, replayed, raced, reordered, mass-assigned, or manipulated through quantities, states, or identifiers?
 
----
+Review complete state transitions and data-layer enforcement for the most consequential workflows.
 
-## D8: Security Misconfiguration
+## D10: Supply Chain and Build Security
 
-**Key question:** Debug interfaces exposed? CORS too permissive? Insecure default configuration?
+Are dependencies resolved and pinned, advisories checked, build scripts trusted, and package sources controlled?
 
-Checklist:
-- [ ] Debug Mode — Is debug enabled in production?
-- [ ] Admin Endpoint Exposure — Are Actuator/Admin endpoints publicly accessible?
-- [ ] CORS Configuration — Does it allow * origin or reflect Origin?
-- [ ] HTTP Headers — Missing security headers (CSP, HSTS, X-Frame-Options)
-- [ ] Error Handling — Does it leak stack traces/internal paths?
-- [ ] Default Configuration — Do databases/caches/message queues use default credentials?
-- [ ] Directory Listing — Is directory structure exposed?
+Do not claim a current CVE without a current advisory source or project scanner result.
 
-**Depth standard:** Read main configuration files; check production/development configuration differences.
+## Mode Requirements
 
----
+### Quick
 
-## D9: Business Logic Flaws
+- Review the highest-risk applicable dimensions.
+- Report dimensions not reviewed or only sampled.
+- Do not claim complete coverage from a percentage target.
 
-**Key question:** Race conditions? Skippable workflows? Tamper-able quantities/amounts?
+### Full
 
-Checklist:
-- [ ] Race Conditions — Do critical operations have concurrency protection (TOCTOU)?
-- [ ] Workflow Bypass — Can multi-step workflows be skipped?
-- [ ] Quantity Tampering — Are order amounts/quantities validated only on the frontend?
-- [ ] Replay Attacks — Is there nonce/timestamp anti-replay protection?
-- [ ] Mass Assignment — Does object binding restrict modifiable fields?
-- [ ] Enumeration Attacks — Can usernames/emails be enumerated?
-- [ ] Rate Limiting — Do critical endpoints have rate limits?
+- Assign every dimension `✅`, `⚠️`, or `N/A`; `❌` blocks a final full report.
+- D1-D3 unresolved areas must be explicit limitations.
+- Critical and High candidates require validation or remain unresolved.
 
-**Depth standard:** Trace state transition logic for at least 2 complete business workflows.
-
----
-
-## D10: Supply Chain Security
-
-**Key question:** Do dependencies have known CVEs? Are untrusted components used?
-
-Checklist:
-- [ ] Known CVEs — Do dependency versions have known vulnerabilities?
-- [ ] Outdated Dependencies — Are unmaintained libraries in use?
-- [ ] Dependency Locking — Is there a lock file pinning versions?
-- [ ] Internal Dependencies — Are private package sources secure?
-- [ ] Build Security — Do build scripts execute untrusted code?
-
-**Depth standard:** Check critical dependency version numbers against known CVE databases.
-
----
-
-## Coverage Summary Template
-
-```
-| # | Dimension | Status | Findings | Key Notes |
-|---|-----------|--------|----------|-----------|
-| D1 | Injection | ✅/⚠️/❌ | {n} | |
-| D2 | Authentication | ✅/⚠️/❌/N/A | {n} | |
-| D3 | Authorization | ✅/⚠️/❌/N/A | {n} | |
-| D4 | Deserialization | ✅/⚠️/❌/N/A | {n} | |
-| D5 | File Operations | ✅/⚠️/❌/N/A | {n} | |
-| D6 | SSRF | ✅/⚠️/❌/N/A | {n} | |
-| D7 | Cryptography | ✅/⚠️/❌/N/A | {n} | |
-| D8 | Configuration | ✅/⚠️/❌/N/A | {n} | |
-| D9 | Business Logic | ✅/⚠️/❌/N/A | {n} | |
-| D10 | Supply Chain | ✅/⚠️/❌/N/A | {n} | |
-| **Total** | | **{n}/(10-N/A count)** | **{total}** | |
-```
-
-**Assessment:**
-- In full mode, every applicable dimension is ✅ or ⚠️ with an explicit limitation before the final report
-- Otherwise → Generate gap list and launch supplemental audit rounds
-
----
-
-## Track-Based Coverage Assessment
-
-Coverage is assessed by audit strategy tracks to prevent "searched = covered."
-
-### Track Mapping
-
-- Sink-driven: `D1 / D4 / D5 / D6`
-- Control-driven: `D3 / D9`
-- Config-driven: `D2 / D7 / D8 / D10`
-
-### Sink-driven Assessment
-
-- `✅`: Core Sink categories covered + data flow tracing performed
-- `⚠️`: Pattern matches only, no effective tracing performed
-- `❌`: Dimension was not audited
-- `N/A`: Phase 0 did not detect related Sinks + Agent Grep searches returned zero hits
-
-### Control-driven Assessment
-
-- `✅`: Endpoint-permission matrix systematically audited, CRUD permission consistency verified
-- `⚠️`: Only spot-checked a few endpoints, no systematic verification
-- `❌`: No endpoint control audit performed
-- `N/A`: Library project, no endpoint control audit needed
+## Coverage Summary
 
 ```text
-Endpoint Audit Rate (EPR) = verified permission endpoint count / total endpoints in endpoint-permission matrix
+| Dimension | Status | Candidates reviewed | Evidence or limitation |
+|-----------|--------|---------------------|------------------------|
+| D1 | ✅/⚠️/❌/N/A | {reviewed}/{discovered} | {summary} |
+...
+| D10 | ✅/⚠️/❌/N/A | {reviewed}/{discovered} | {summary} |
 ```
-
-**Data source**: The endpoint-permission matrix is produced in Phase 0 (see phase0-attack-surface.md §Endpoint-Permission Matrix). Agents covering D3/D9 must reference this matrix and report:
-```text
-epr: verified={n} total={n} rate={n%}
-crud_types: {n} resource types with CRUD consistency verified
-```
-
-- `✅` requires every discovered sensitive endpoint in scope to have its effective permission chain reviewed
-- Grep pattern only, without systematic enumeration based on endpoint matrix: can only be marked `⚠️` at most
-
-### Config-driven Assessment
-
-- `✅`: Core configuration items, versions/algorithms/policies all checked
-- `⚠️`: Incomplete checking
-- `❌`: Not checked
-- `N/A`: Phase 0 did not detect related configuration + Agent Grep searches returned zero hits
-
-### Sink Fan-out Rate (Prevent Shallow Analysis)
-
-```text
-Fan-out rate = files with traced data flows / files with Grep hits
-```
-
-- Grep hits >= 10 and fan-out rate < 30% → downgrade that dimension to `⚠️`
-
-**Data collection mechanism**: Agents must report the following in their `===AGENT_RESULT===` output for each Sink-driven dimension (D1/D4/D5/D6):
-```text
-fan_out: D1={traced_files}/{grep_hit_files} D4={traced_files}/{grep_hit_files} ...
-```
-The main thread calculates fan-out rates during Phase 2.5 merge. Missing fan-out data → dimension cannot be marked `✅` (capped at `⚠️`).
-
-### Mode Thresholds
-
-| Mode | Coverage Threshold | Additional Conditions |
-|------|-------------------|----------------------|
-| quick | Best-effort review of highest-risk applicable dimensions | Unreviewed areas listed |
-| full | Every applicable dimension is ✅ or ⚠️ | D1-D3 gaps explicitly explained |

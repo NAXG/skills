@@ -1,186 +1,110 @@
-# Phase 0 Attack Surface Mapping
+# Attack Surface Mapping
 
-> Phase 0 is a mandatory sub-step of Phase 1. Goal: build a complete attack surface inventory before entering vulnerability scanning.
+Map the project before searching for vulnerabilities. Reconnaissance identifies where external influence and security decisions enter the system.
 
-## Output Contract (Mandatory)
+## Contents
+
+- Project and module inventory
+- Entry points and trust boundaries
+- Authentication and authorization controls
+- Dependencies and unavailable source
+- Project-type adaptations
+- Completion criteria
+
+## Project and Module Inventory
+
+Inspect build files, dependency manifests, directory structure, configuration, and framework signatures.
+
+Record:
 
 ```text
-phase0_inventory:
-  modules_inventory: {completed|partial}
-  entrypoint_inventory: {completed|partial}
-  content_type_inventory: {completed|partial}
-  dependency_inventory: {completed|partial}
-  phase0_checklist: {quick_passed|all_passed|partial}
+project_inventory:
+  languages: [{name, evidence}]
+  frameworks: [{name, evidence, confidence}]
+  modules: [{path, role}]
+  configuration_roots: [{path, environment}]
+  generated_or_vendor_paths: [{path, treatment}]
 ```
 
-## 0.1 Complete Module/Plugin Inventory
+Include application modules, plugins, background workers, scheduled jobs, message consumers, build automation, and deployment configuration when present.
 
-Use `Glob` + `Read` to enumerate and build file-to-module relationships (select by tech stack):
+## Entry Points and Trust Boundaries
 
-- Java: `**/pom.xml`, `**/build.gradle*`, `**/settings.gradle*`
-- Node.js: `**/package.json`
-- Go: `**/go.mod`
-- Python: `**/pyproject.toml`, `**/setup.py`, `**/requirements*.txt`
+Enumerate entry points using framework metadata, route registration, annotations, configuration, language-aware tools, or direct code reading. Text search may assist but is not sufficient by itself.
 
-Module types that must be covered:
+Include applicable boundaries:
 
-- core main modules
-- plugins/extensions sub-modules
-- tests/examples/samples
-- Configuration directories and security-related config files
-- CI/CD and container orchestration files
-
-## 0.2 Complete Entry Point Inventory
-
-Use `Grep` to generate an entry point matrix (adjust patterns by language/framework):
-
-- HTTP/REST entry points
-- WebSocket/SSE entry points
-- Scheduled task entry points
-- MQ/async consumer entry points
-- RPC/gRPC entry points
-- Deserialization/config loading entry points
-
-Minimum matrix fields:
+- HTTP, WebSocket, SSE, RPC, and gRPC
+- CLI commands and local IPC
+- message queues and asynchronous consumers
+- scheduled jobs and webhook handlers
+- file import, deserialization, and configuration loading
+- public library APIs
 
 ```text
 entrypoint_matrix:
-  - path_or_topic: {value}
-    method_or_type: {HTTP|MQ|RPC|SCHEDULED|...}
+  - interface: {path, topic, command, method, or exported API}
+    type: {HTTP | RPC | MQ | CLI | SCHEDULED | FILE | PUBLIC_API}
     handler: {file:line}
-    auth_guard: {present|absent|unknown}
+    input_boundary: {request, message, file, environment, caller}
+    security_control: {file:line or unknown}
 ```
 
-### Endpoint-Permission Matrix (full only)
+## Authentication and Authorization Controls
 
-In full mode, Phase 0 produces an endpoint-permission matrix as input for D3/D9 assessment:
+In full mode, identify the effective control chain for sensitive endpoints and operations.
 
 ```text
-endpoint_permission_matrix:
-  - endpoint: {path}
-    method: {GET|POST|PUT|DELETE|...}
+control_matrix:
+  - operation: {endpoint or sensitive action}
     handler: {file:line}
-    auth_required: {yes|no|unknown}
-    role_required: {admin|user|public|unknown}
-    notes: {any relevant security annotation}
+    authentication: {control file:line | public | unknown}
+    authorization: {role, policy, ownership check, or unknown}
+    resource_scope: {tenant, owner, global, or unknown}
 ```
 
-Minimum requirements:
-- **full mode**: List all discovered sensitive and data-mutating endpoints; retain public read-only endpoints when they expose sensitive data
-- `auth_required` must be determined by checking middleware/interceptor/decorator chains, not guessed
-- If auth status cannot be determined from static analysis, mark as `unknown` (not `no`)
-- This matrix is the primary input for D3 (Authorization) and D9 (Business Logic) assessments
+Determine controls from middleware, filters, decorators, interceptors, policies, service checks, and data-layer constraints. Do not infer `public` from a missing annotation without reviewing global controls.
 
-### Substance Constraints (Prevent Step-Skipping)
+## Dependencies and Unavailable Source
 
-`entrypoint_inventory=completed` requires:
-- Contains >= 1 concrete handler (`file:line` format)
-- Cannot just declare "completed" with no actual content
-- Main thread validation: check whether output contains handlers in `file:line` format
-
-## 0.3 Content-Type Sensitive Entry Points (Optional)
-
-> This inventory is optional for all modes. When completed, it enriches the attack surface map but is not required for any gate tier.
-
-Perform dedicated enumeration for the following types (`Grep` + `Read`):
-
-- XML (`application/xml`, `text/xml`, `consumes.*xml`)
-- JSON (`application/json`, `consumes.*json`)
-- Form (`application/x-www-form-urlencoded`, `multipart/form-data`)
-- Custom Content-Type
-
-Minimum output:
-
-```text
-content_type_matrix:
-  xml_endpoints: {n}
-  json_endpoints: {n}
-  form_endpoints: {n}
-  custom_content_type_endpoints: {n}
-```
-
-## 0.4 Dependency and CVE Inventory
-
-Use dependency manifest files and build files to generate a dependency inventory, flagging high-risk components:
-
-- Java: `pom.xml`, `build.gradle*`
-- Node.js: `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`
-- Python: `requirements*.txt`, `poetry.lock`
-- Go: `go.mod`, `go.sum`
-
-Minimum output:
+Read manifests and lock files. Record exact resolved versions when available.
 
 ```text
 dependency_inventory:
-  total_dependencies: {n}
-  high_risk_components: [{name:version:reason}]
-  opaque_dependencies: [{name:version:security_role}]
+  manifests: [{path}]
+  resolved_dependencies: [{name, version, security_role}]
+  unavailable_security_components: [{name, version, role}]
+  advisory_status: {checked | unavailable | not_requested}
 ```
 
-`opaque_dependencies`: Dependencies that contain security-critical logic but whose source code is not available for audit (e.g., proprietary auth libraries, closed-source WAF modules). These must be declared in the report's Audit Limitations section as "security logic not auditable."
+Do not classify a version as vulnerable from a static table in this Skill. Use current project tooling or advisory sources. If unavailable, report that dependency vulnerability status was not verified.
 
-### Substance Constraints (Prevent Step-Skipping)
+## Project-Type Adaptations
 
-`dependency_inventory=completed` requires:
-- Lists >= 1 concrete dependency (`name:version` format), or records `total_dependencies: 0` and the manifest/build files checked
-- Cannot just declare "completed" with no actual content
-- Main thread validation: check for dependency entries or explicit zero-dependency evidence
+### Libraries
 
-## Completion Gate
+Use exported public APIs as entry points. Authentication and endpoint authorization may be N/A, but unsafe parsing, file, network, crypto, concurrency, and dependency behavior may still apply.
 
-### Gate Levels
+### Minimal Projects
 
-```text
-quick_passed: entrypoint_inventory=completed + dependency_inventory=completed
-all_passed: modules_inventory=completed + entrypoint_inventory=completed + dependency_inventory=completed
-```
+Default to quick mode only when the user did not choose a mode. A small security-critical library may still require full mode.
 
-- `quick_passed`: used only in quick mode, proceed to Phase 2 once met
-- `all_passed`: used in full mode, three core items (modules + entrypoint + dependency) must be met before candidate discovery
+### Mixed-Language Projects
 
-### Completion Criteria
+Map language boundaries and serialized, RPC, FFI, or shared-storage transitions. Partition delegated work along independent boundaries without splitting a data flow.
 
-Three core items met (modules + entrypoint + dependency) → `phase0_checklist: all_passed`
-Only entrypoint + dependency met → `phase0_checklist: quick_passed`
-Otherwise → `phase0_checklist: partial`
+### Generated or Vendor Code
 
-If partial:
-- Must not proceed to Phase 2 (but can retry, see below)
-- Clearly state the gap reason in RECON
+Record whether it is audited, excluded, or treated as an unavailable boundary. Do not silently count excluded code as reviewed.
 
-### Phase 0 Retry Limit
+## Completion Criteria
 
-Phase 0 allows a maximum of 2 retries (3 total attempts). Each retry **must** include:
-- **Failure reason**: What specifically failed in the previous attempt
-- **Improvement strategy**: Concrete changes (e.g., different Grep patterns, broader file scope, alternative glob patterns)
-- **Targeted items**: Which specific inventory items will be completed
-- Blind re-execution without documented improvement is prohibited
+Reconnaissance is complete when:
 
-If still partial:
-- Record the gap reason
-- Downgrade to `phase0_checklist=partial_accepted`, allow continuation but mark the report as "incomplete reconnaissance"
-- **Constraint**: `entrypoint_inventory` must be completed; otherwise downgrade is not allowed (no entry points means the audit is meaningless)
+- the primary languages, frameworks, modules, and configurations have evidence;
+- at least one concrete entry point or exported API is identified when the project exposes one;
+- security-control locations are known or marked unknown;
+- dependency manifests and unavailable source boundaries are recorded;
+- the module-routing decision can be made.
 
-## Project Type Adaptation
-
-### Library Projects (No HTTP Entry Points)
-
-Detection condition: HTTP entry points = 0 in entrypoint_inventory, but exported public APIs >= 5
-
-Handling:
-- Switch entry point definition to public API functions (exported public methods/functions)
-- Use `PUBLIC_API` for `method_or_type` in entrypoint_matrix
-- Set D2 (Authentication), D3 (Authorization), D6 (SSRF) to N/A in the coverage matrix
-- Focus on D1 (Injection), D4 (Deserialization), D5 (File Operations), D7 (Cryptography)
-
-### Minimal Projects (<500 LOC)
-
-- Default to quick mode when the user did not explicitly request a mode
-- Phase 0 simplified to file list + dependency list only
-- modules_inventory and content_type_inventory automatically marked as completed
-
-### Multi-Language Projects
-
-- When Phase 0 identifies multiple languages, annotate language proportions in RECON output
-- Plan Agent splitting strategy along language boundaries
-- Each language's corresponding Agent loads its own language module
+An empty category is valid when architecture evidence explains why it is empty. Repeating searches without new evidence does not improve reconnaissance.
