@@ -28,48 +28,6 @@
 | `std::mem::transmute` | Memory safety | Type conversion |
 | `from_raw_parts` | Memory safety | Pointer operations |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# SQL injection
-format!\s*\(.*SELECT|format!\s*\(.*INSERT|format!\s*\(.*UPDATE|format!\s*\(.*DELETE
-sql_query\s*\(format!|query\s*\(&format!|query_as.*&format!
-
-# Path traversal
-NamedFile::open\s*\(format!|tokio::fs::read.*format!|std::fs::read.*format!
-
-# SSRF
-reqwest::(get|Client).*params|hyper::Uri.*parse.*input
-
-# Unsafe
-unsafe\s*\{|transmute|from_raw_parts
-
-# Race conditions
-\.lock\(\).*drop|\.read\(\).*\.write\(\)
-
-# JWT
-validate_exp.*false|from_secret.*b"[^"]{1,16}"
-
-# CORS
-Cors::permissive|allow_any_origin
-
-# Input validation
-Json<serde_json::Value>|Json<Value>
-
-# DoS
-\.unwrap\(\)|\.expect\(
-```
-
-## Audit Checklist
-
-- [ ] cargo audit dependency vulnerabilities
-- [ ] format! with SQL keywords (SQL injection)
-- [ ] NamedFile::open / tokio::fs::read path concatenation
-- [ ] reqwest/hyper user-controlled URL (SSRF)
-- [ ] All unsafe blocks manually reviewed
-- [ ] Arc\<Mutex\>/RwLock race conditions
-- [ ] jsonwebtoken configuration (algorithm/expiration/key)
-- [ ] Cors::permissive / allow_any_origin
-- [ ] Json\<Value\> untyped input
-- [ ] unwrap()/expect() in request handlers (DoS)
-- [ ] .env / dotenv hardcoded keys
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

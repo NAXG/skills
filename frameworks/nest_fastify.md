@@ -28,45 +28,6 @@
 | `join(path, file.originalname)` | Path traversal | Filename not sanitized |
 | `error.stack` returned to client | Information disclosure | InternalServerErrorException |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# Guard bypass
-@Public|@WebSocketGateway(?!.*@UseGuards)
-
-# Missing validation
-ValidationPipe\s*\(\s*\)|@Body\s*\(\s*\)
-
-# SQL/NoSQL injection
-\.query\s*\(.*\$\{|\.find\s*\(.*params|\.findOne\s*\(.*body
-
-# CORS
-enableCors\s*\(\s*\)|origin:\s*true
-
-# File upload
-FileInterceptor(?!.*fileFilter)
-
-# JWT
-secret:\s*['"][^'"]{1,20}['"]|JwtModule\.register(?!Async)
-
-# Sensitive leakage
-throw.*error\.(message|stack)
-
-# Fastify
-trustProxy:\s*true|register\(multipart(?!.*limits)
-```
-
-## Audit Checklist
-
-- [ ] Global Guard configuration and @Public() usage
-- [ ] Guard execution order (authenticate before authorize)
-- [ ] WebSocket Gateway authentication
-- [ ] Global ValidationPipe with whitelist/forbidNonWhitelisted
-- [ ] DTO decorator completeness (class-validator)
-- [ ] TypeORM/MongoDB query injection
-- [ ] CORS origin configuration
-- [ ] JWT key strength, algorithm, expiration time
-- [ ] File upload type/size limits
-- [ ] Entity serialization excludes sensitive fields (@Exclude)
-- [ ] Fastify trustProxy / multipart limits
-- [ ] Error handling does not leak stack traces
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

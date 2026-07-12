@@ -31,45 +31,6 @@
 | `requests.get(user_url)` | SSRF | URL not validated |
 | `redirect(request.args['next'])` | Open redirect | Target not validated |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# SSTI (highest priority)
-render_template_string|Template\s*\(
-
-# Debug mode
-debug\s*=\s*True|FLASK_DEBUG
-
-# SECRET_KEY
-secret_key\s*=|SECRET_KEY\s*=
-
-# XSS
-Markup\s*\(|\|safe|return.*f['"'].*<
-
-# SQL injection
-execute\s*\(.*f['"']|execute\s*\(.*\+
-text\s*\(.*f['"']|text\s*\(.*\+
-
-# Command injection
-os\.system|subprocess\.|popen
-
-# File operations
-send_file|send_from_directory|open\s*\(
-
-# Session
-SESSION_SERIALIZER|PickleSerializer|pickle
-```
-
-## Audit Checklist
-
-- [ ] DEBUG mode disabled in production
-- [ ] SECRET_KEY not hardcoded or weak
-- [ ] render_template_string usage (SSTI)
-- [ ] SQL queries parameterized
-- [ ] Command execution functions (os.system/subprocess)
-- [ ] File operation path traversal (send_file)
-- [ ] SSRF (requests.get with user URL)
-- [ ] CSRF protection (Flask-WTF CSRFProtect)
-- [ ] Session configuration (secure/httponly/samesite)
-- [ ] CORS configuration
-- [ ] Pickle session serialization
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

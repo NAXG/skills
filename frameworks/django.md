@@ -33,52 +33,6 @@
 | `redirect(request.GET['next'])` | Open redirect | Target not validated |
 | `os.path.join(dir, filename)` | Path traversal | FileResponse filename not sanitized |
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-# ORM injection
-\.raw\s*\(f['"']|\.raw\s*\([^)]*%\s*str\(
-\.extra\s*\([^)]*WHERE\s*=\s*\[|\.extra\s*\([^)]*where\s*=
-RawSQL\s*\(f['"']
-cursor\.execute\s*\([^)]*['"]\s*%|execute\s*\([^)]*\+
-\.filter\s*\(\*\*|\.create\s*\(\*\*
-
-# XSS
-mark_safe\s*\(|\|safe\s*}}|autoescape\s+off
-HttpResponse\s*\([^)]*%|HttpResponse\s*\(f['"']
-
-# SSTI / format string
-['"]\s*%\s*[^'"]*\.format\s*\(
-
-# CSRF
-@csrf_exempt|csrf_exempt
-CsrfViewMiddleware.*#
-
-# Configuration
-DEBUG\s*=\s*True|ALLOWED_HOSTS\s*=\s*\[['"]?\*['"]?\]
-
-# SECRET_KEY
-SECRET_KEY\s*=\s*['"][^'"]{0,30}['"]
-
-# File operations
-request\.FILES\s*\[|request\.FILES\.get\s*\(
-FileResponse\s*\(open\s*\(|open\s*\([^)]*file\.name
-
-# Redirect
-redirect\s*\([^)]*request\.|HttpResponseRedirect\s*\([^)]*request\.
-```
-
-## Audit Checklist
-
-- [ ] DEBUG / ALLOWED_HOSTS / SECRET_KEY configuration
-- [ ] SESSION_COOKIE_SECURE / HTTPONLY / SAMESITE
-- [ ] .raw() / .extra() / RawSQL / cursor.execute() SQL concatenation
-- [ ] .filter(**dict) controllable parameter names (lookup injection)
-- [ ] mark_safe / |safe / autoescape off (XSS)
-- [ ] Double formatting (% + .format) leading to SSTI
-- [ ] @csrf_exempt decorator usage
-- [ ] CSRF_TRUSTED_ORIGINS scope
-- [ ] File upload type/size/path validation
-- [ ] Whether admin path is default
-- [ ] redirect() target from user input
-- [ ] debug_toolbar removed in production
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis, expand to project-specific wrappers, read each candidate in context, then load the relevant domain module for validation. Matches and zero results are not security conclusions.

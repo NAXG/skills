@@ -4,7 +4,7 @@
 > Related dimensions: D1 (Injection Vulnerabilities), D5 (System Interaction Security)
 > Loaded when exec/system/popen type sinks are detected
 
-## Audit Checklist
+## Verification Focus
 
 - [ ] Are there `shell=True` (Python) or `sh -c` (Java/Go) calls
 - [ ] Are system commands concatenated with user input
@@ -22,17 +22,9 @@
 - **Node.js**: `child_process.exec()` uses the shell; `execFile()`/`spawn()` do not go through the shell
 - **Argument injection**: Even with the array form, `--` prefixed arguments can still be injected (e.g., tar `--checkpoint-action`, curl `-o`); use `--` to terminate option parsing
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: os\.system\(|os\.popen\(|subprocess\.(call|run|Popen|check_output)\(
-Grep: shell\s*=\s*True
-Grep: Runtime\.getRuntime\(\)\.exec|ProcessBuilder
-Grep: child_process|\.exec\(|\.execSync\(|\.spawn\(
-Grep: exec\.Command\(|exec\.CommandContext\(
-Grep: system\(|popen\(|shell_exec\(|passthru\(|proc_open\(
-Grep: backtick|%x\[|IO\.popen|Kernel\.system
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 

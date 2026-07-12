@@ -4,7 +4,7 @@
 > Related dimensions: D1 (Injection Vulnerabilities), D3 (Data Access Layer Security)
 > Loaded when database dependencies or SQL-related sinks are detected
 
-## Audit Checklist
+## Verification Focus
 
 - [ ] Do all SQL statements use parameterized queries/prepared statements
 - [ ] Do ORM raw/extra/literal methods receive user input
@@ -24,17 +24,9 @@
 - **Sequelize**: `sequelize.query()` replacements must be explicitly used
 - **JDBC**: `PreparedStatement` is ineffective if SQL is concatenated before being passed in
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: execute\(.*["\'].*SELECT|execute\(.*["\'].*INSERT|execute\(.*["\'].*UPDATE|execute\(.*["\'].*DELETE
-Grep: \+\s*['"].*WHERE|%s.*WHERE|\.format\(.*WHERE|\$\{.*\}
-Grep: \.raw\(|\.extra\(|\.rawQuery\(
-Grep: Statement\.execute|createStatement\(\)
-Grep: fmt\.Sprintf.*SELECT|fmt\.Sprintf.*INSERT|fmt\.Sprintf.*UPDATE
-Grep: ORDER BY.*\$|ORDER BY.*\+|ORDER BY.*%s
-Grep: EXEC\s|sp_executesql|EXECUTE\s+IMMEDIATE
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 

@@ -4,7 +4,7 @@
 > Related dimensions: D1 (Injection Vulnerabilities), D5 (System Interaction Security)
 > Loaded when server-side HTTP request functionality is detected
 
-## Audit Checklist
+## Verification Focus
 
 - [ ] Do all outbound HTTP requests validate the target URL/IP
 - [ ] Is IP validation performed at the socket layer after DNS resolution (DNS rebinding prevention)
@@ -25,18 +25,9 @@
 - **Redirect bypass**: External URL returns 302 pointing to internal address
 - **Protocol exploitation**: `gopher://` sending Redis commands, `file:///` reading local files
 
-## Grep Search Patterns
+## Candidate Discovery
 
-```
-Grep: requests\.(get|post|put|delete|head|patch)\(|urllib\.request\.urlopen
-Grep: HttpURLConnection|HttpClient|OkHttpClient|RestTemplate|WebClient
-Grep: http\.(Get|Post|Do)|net/http
-Grep: fetch\(|axios\.(get|post)|got\(|node-fetch
-Grep: curl_exec|file_get_contents\(.*http
-Grep: webhook|callback.*url|notify.*url
-Grep: ImageIO\.read\(.*URL|Image\.open\(.*requests
-Grep: pdf.*url|render.*url|screenshot.*url
-```
+Use the APIs, framework signals, and non-obvious pitfalls in this module as candidate anchors. Prefer language-aware analysis when available, expand to project-specific wrappers, read each candidate in context, and do not treat matches or zero results as security conclusions.
 
 ## Cross-References
 
