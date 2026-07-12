@@ -18,12 +18,13 @@ LINK_PATTERN = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 
 def markdown_files() -> list[Path]:
-    files: list[Path] = []
+    files: list[Path] = [ROOT / "README.md", ROOT / "README_CN.md"]
     for path in RUNTIME_PATHS:
         if path.is_file():
             files.append(path)
         else:
             files.extend(sorted(path.glob("*.md")))
+    files.extend(sorted((ROOT / "evals").glob("*.md")))
     return files
 
 
@@ -77,7 +78,7 @@ def main() -> int:
             print(f"- {error}")
         return 1
 
-    print(f"Skill validation passed: {len(files)} runtime markdown files")
+    print(f"Skill validation passed: {len(files)} markdown files")
     return 0
 
 
